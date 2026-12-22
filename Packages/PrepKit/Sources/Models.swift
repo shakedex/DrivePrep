@@ -1,0 +1,203 @@
+import Foundation
+
+/// One volume on a drive.
+public struct Volume: Identifiable, Hashable, Sendable {
+    public var id: String            // disk4s2
+    public var name: String
+    public var mountPoint: String?
+    public var filesystem: String    // "ExFAT", "APFS", "Mac OS Extended (Journaled)", ...
+    public var size: Int64
+    public var usedBytes: Int64?
+    public var writable: Bool
+    public var spotlightOff: Bool?   // nil: unknown
+    public var fileLogOff: Bool?
+
+    public init(id: String, name: String, mountPoint: String?, filesystem: String,
+                size: Int64, usedBytes: Int64?, writable: Bool,
+                spotlightOff: Bool? = nil, fileLogOff: Bool? = nil) {
+        self.id = id; self.name = name; self.mountPoint = mountPoint; self.filesystem = filesystem
+        self.size = size; self.usedBytes = usedBytes; self.writable = writable
+        self.spotlightOff = spotlightOff; self.fileLogOff = fileLogOff
+    }
+}
+
+/// One external physical drive.
+public struct Drive: Identifiable, Hashable, Sendable {
+    public var id: String            // disk4
+    public var model: String
+    public var mediaName: String
+    public var size: Int64
+    public var bus: String           // what diskutil calls it: "USB", "PCI-Express", ...
+    public var link: Link?           // what the cable is really doing
+    public var volumes: [Volume]
+
+    public init(id: String, model: String, mediaName: String, size: Int64, bus: String,
+                link: Link? = nil, volumes: [Volume]) {
+        self.id = id; self.model = model; self.mediaName = mediaName
+        self.size = size; self.bus = bus; self.link = link; self.volumes = volumes
+    }
+
+    /// "USB 3.2, 10 Gb/s", "Thunderbolt", "USB 2, 480 Mb/s"
+    public var connection: String {
+        if let bits = link?.usbBitsPerSecond {
+            switch bits {
+            case ..<400_000_000: return "USB 1.1, 12 Mb/s"
+            case ..<4_000_000_000: return "USB 2, 480 Mb/s"
+            case ..<9_000_000_000: return "USB 3, 5 Gb/s"
+            case ..<19_000_000_000: return "USB 3.2, 10 Gb/s"
+            case ..<39_000_000_000: return "USB 3.2, 20 Gb/s"
+            default: return "USB4, \(bits / 1_000_000_000) Gb/s"
+            }
+        }
+        if link?.thunderbolt == true { return "Thunderbolt" }
+        return bus.isEmpty ? "Unknown" : bus
+    }
+
+    /// Connected at USB 2 speed or slower: a wrong cable, port or hub.
+    public var isSlowLink: Bool {
+        guard let bits = link?.usbBitsPerSecond else { return false }
+        return bits < 4_000_000_000
+    }
+
+    public var isMounted: Bool { volumes.contains { $0.mountPoint != nil } }
+
+    /// Volumes a person would want to mount. macOS keeps a few of its own on some APFS drives.
+    public var mountableVolumes: [Volume] {
+        let own: Set<String> = ["Preboot", "Recovery", "VM", "Update"]
+        return volumes.filter { !own.contains($0.name) }
+    }
+
+    /// The volume that gets tuned, foldered and tested when the drive is not erased:
+    /// the largest mounted one.
+    public var mainVolume: Volume? {
+        volumes.filter { $0.mountPoint != nil }.max { $0.size < $1.size }
+            ?? volumes.max { $0.size < $1.size }
+    }
+}
+
+/// How the drive is attached right now.
+public struct Link: Hashable, Sendable {
+    public var usbBitsPerSecond: Int64?
+    public var thunderbolt: Bool
+    public var product: String?      // the enclosure's own name, e.g. "Ugreen Storage Device"
+    public var serial: String?
+    public init(usbBitsPerSecond: Int64? = nil, thunderbolt: Bool = false, product: String? = nil, serial: String? = nil) {
+        self.usbBitsPerSecond = usbBitsPerSecond; self.thunderbolt = thunderbolt; self.product = product
+        self.serial = serial
+    }
+}
+
+public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
+    case exfat, apfs, hfs
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .exfat: "exFAT"
+        case .apfs: "APFS"
+        case .hfs: "Mac OS Extended"
+        }
+    }
+
+    var diskutilName: String {
+        switch self {
+        case .exfat: "ExFAT"
+        case .apfs: "APFS"
+        case .hfs: "JHFS+"
+        }
+    }
+
+    /// Does a volume that reports this filesystem name already have this format?
+    public func matches(filesystem: String) -> Bool {
+        let f = filesystem.lowercased()
+        switch self {
+        case .exfat: return f == "exfat"
+        case .apfs: return f.hasPrefix("apfs")
+        case .hfs: return f.contains("mac os extended") || f.hasPrefix("hfs")
+        }
+    }
+}
+
+/// What to do to each ticked drive.
+public struct PrepOptions: Sendable, Equatable {
+    public var format: DiskFormat?        // nil: keep as is, nothing is erased
+    public var name: String?              // nil: keep the current name
+    public var tune: Bool                 // Spotlight and file-event log off
+    public var folders: [String]          // relative paths to create
+    public var speedTestBytes: Int64?     // nil: no speed test
+
+    public init(format: DiskFormat?, name: String?, tune: Bool, folders: [String], speedTestBytes: Int64?) {
+        self.format = format; self.name = name; self.tune = tune
+        self.folders = folders; self.speedTestBytes = speedTestBytes
+    }
+}
+
+public enum PrepStep: Sendable, Equatable {
+    case checking, erasing, renaming, tuning, folders, waitingForSpeedTest
+    case writing(Double), reading(Double)   // 0...1
+}
+
+public struct SpeedResult: Sendable, Equatable {
+    public var writeMBps: Double
+    public var readMBps: Double
+    /// Write speed across the test, one reading per equal slice of the file, in MB/s.
+    public var writeSamples: [Double]
+    /// How much of the file each reading covers.
+    public var sampleBytes: Int64
+
+    public init(writeMBps: Double, readMBps: Double, writeSamples: [Double] = [], sampleBytes: Int64 = 0) {
+        self.writeMBps = writeMBps; self.readMBps = readMBps
+        self.writeSamples = writeSamples; self.sampleBytes = sampleBytes
+    }
+
+    /// Where the drive stopped keeping its opening pace, if it did: many portable SSDs write fast
+    /// until their cache fills and then drop to a fraction of that.
+    public var slowdown: (afterBytes: Int64, toMBps: Double)? {
+        let n = writeSamples.count
+        guard n >= 10 else { return nil }
+        let opening = writeSamples.prefix(max(n / 5, 2)).sorted()
+        let pace = opening[opening.count / 2]
+        guard pace > 0 else { return nil }
+        for index in (n / 5)..<(n - 1) {
+            let rest = writeSamples[index...]
+            let average = rest.reduce(0, +) / Double(rest.count)
+            if writeSamples[index] < pace * 0.7, average < pace * 0.7 {
+                return (Int64(index) * sampleBytes, average)
+            }
+        }
+        return nil
+    }
+}
+
+public struct PrepResult: Sendable, Equatable {
+    public var volumeName: String
+    public var speed: SpeedResult?
+    public var warnings: [String]
+    public init(volumeName: String, speed: SpeedResult?, warnings: [String]) {
+        self.volumeName = volumeName; self.speed = speed; self.warnings = warnings
+    }
+}
+
+public enum PrepError: LocalizedError, Equatable {
+    case refused(String)          // the drive is not one we may touch
+    case driveChanged             // not the drive that was ticked
+    case badName(String)
+    case notMounted
+    case readOnly
+    case notEnoughSpace
+    case inUse
+    case commandFailed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .refused(let why): "Refused: \(why)"
+        case .driveChanged: "Drive changed since it was ticked"
+        case .badName(let why): why
+        case .notMounted: "No mounted volume"
+        case .readOnly: "Volume is read-only"
+        case .notEnoughSpace: "Not enough free space for the speed test"
+        case .inUse: "Something is still using it"
+        case .commandFailed(let why): why
+        }
+    }
+}

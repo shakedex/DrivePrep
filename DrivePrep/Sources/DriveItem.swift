@@ -1,0 +1,200 @@
+import Foundation
+import Observation
+import PrepKit
+
+struct Trouble: Equatable {
+    var title: String
+    var detail: String
+
+    init(_ title: String) {
+        self.title = title
+        detail = ""
+    }
+
+    init(_ title: String, _ error: Error) {
+        if case PrepError.inUse? = error as? PrepError {
+            self.title = "Still in use"
+            detail = ""
+            return
+        }
+        self.title = title
+        // "Error: -69877: Couldn't open device" reads better without the number.
+        detail = error.localizedDescription.replacing(#/^Error: -?\d+: /#, with: "")
+    }
+}
+
+/// One plugged-in drive and what is happening to it.
+@MainActor @Observable
+final class DriveItem: Identifiable {
+    enum Stage: Equatable {
+        case resting
+        case working(PrepStep)
+        case done(String, warnings: [String])
+    }
+
+    let id = UUID()
+    var drive: Drive
+    /// The name on its way to the drive.
+    var draft: String?
+    var stage = Stage.resting
+    var trouble: Trouble?
+    var speed: SpeedResult?
+    /// The speed test as it happens.
+    var trace: SpeedTrace?
+    var isEjecting = false
+    var isMounting = false
+    /// The one being mounted, when it isn't the whole drive.
+    var mountingVolume: Volume.ID?
+    var renaming: Task<Void, Never>?
+    @ObservationIgnored var work: Task<Void, Never>?
+
+    init(_ drive: Drive) { self.drive = drive }
+
+    func isSame(as other: Drive) -> Bool { drive.isSameDevice(as: other) }
+
+    var volume: Volume? { drive.mainVolume }
+    var volumeName: String { volume?.name ?? "" }
+    var isMounted: Bool { drive.isMounted }
+    /// Something on it could be mounted and isn't.
+    var canMount: Bool { drive.mountableVolumes.contains { $0.mountPoint == nil } }
+    /// Every volume, when there is more than one. Mounted or not, each keeps its own line.
+    var volumeLines: [Volume] { drive.mountableVolumes.count > 1 ? drive.mountableVolumes : [] }
+    /// Mounted and writable, so it can be worked on as it is.
+    var isUsable: Bool { isMounted && volume?.writable == true }
+    var name: String { draft ?? volumeName }
+    var title: String { name.isEmpty ? drive.model : name }
+
+    var format: String {
+        volume?.format ?? ""
+    }
+
+    /// Everything on the drive that can be seen. APFS volumes that share a container each report the whole container.
+    var usedBytes: Int64 {
+        var total: Int64 = 0
+        var containers: [String: Int64] = [:]
+        for volume in drive.volumes {
+            let used = volume.usedBytes ?? 0
+            if volume.filesystem.lowercased().hasPrefix("apfs"), let end = volume.id.lastIndex(of: "s") {
+                let container = String(volume.id[..<end])
+                containers[container] = max(containers[container] ?? 0, used)
+            } else {
+                total += used
+            }
+        }
+        return total + containers.values.reduce(0, +)
+    }
+
+    var hasFiles: Bool { usedBytes > 100_000_000 }   // an empty volume still takes a few megabytes
+    /// Only when every part of the drive could be looked at.
+    var isEmpty: Bool { !drive.volumes.isEmpty && drive.volumes.allSatisfy { $0.usedBytes != nil } && !hasFiles }
+    var fullness: Double { min(Double(usedBytes) / Double(max(drive.size, 1)), 1) }
+
+    /// Other volumes on the same drive. An erase takes them all.
+    var otherVolumes: [String] {
+        drive.mountableVolumes.filter { $0.id != volume?.id }
+            .map { $0.name.isEmpty ? "Untitled" : $0.name }
+    }
+    var spotlightIsOff: Bool { volume?.spotlightIsOff == true }
+
+    var isWorking: Bool {
+        if case .working = stage { return true }
+        return false
+    }
+
+    var isBusy: Bool { isWorking || isEjecting || isMounting }
+
+    /// An erase can't be interrupted; a speed test can.
+    var canStop: Bool {
+        switch stage {
+        case .working(.waitingForSpeedTest), .working(.writing), .working(.reading): true
+        default: false
+        }
+    }
+
+    /// How far a speed test is, writing and reading together.
+    var progress: Double? {
+        switch stage {
+        case .working(.writing(let fraction)): fraction / 2
+        case .working(.reading(let fraction)): 0.5 + fraction / 2
+        default: nil
+        }
+    }
+
+    func finish(_ end: Stage) {
+        stage = end
+        work = nil
+    }
+
+    func advance(to step: PrepStep, at time: Date) {
+        guard isWorking else { return }
+        // The engine reports its own start of a test; the drive may still be waiting its turn here.
+        if trace != nil, step == .checking { return }
+        switch step {
+        case .writing(let fraction): trace?.add(fraction, at: time, reading: false)
+        case .reading(let fraction): trace?.add(fraction, at: time, reading: true)
+        default: break
+        }
+        stage = .working(step)
+    }
+}
+
+extension Volume {
+    var format: String { DiskFormat.allCases.first { $0.matches(filesystem: filesystem) }?.label ?? filesystem }
+    var spotlightIsOff: Bool { spotlightOff == true && fileLogOff == true }
+}
+
+extension Drive {
+    /// Never true for a different drive that happens to land on the same port.
+    func isSameDevice(as other: Drive) -> Bool {
+        id == other.id && size == other.size && model == other.model
+            && mediaName == other.mediaName && link?.serial == other.link?.serial
+    }
+}
+
+/// Speed along the test file while it is being written and read back.
+struct SpeedTrace: Equatable {
+    struct Point: Equatable {
+        var fraction: Double
+        var speed: Double   // MB/s
+    }
+
+    let bytes: Int64
+    private(set) var write: [Point] = []
+    private(set) var read: [Point] = []
+    private(set) var isReading = false
+    private var marks: [(fraction: Double, time: Date)] = []
+
+    init(bytes: Int64) { self.bytes = bytes }
+
+    static func == (a: SpeedTrace, b: SpeedTrace) -> Bool {
+        a.write == b.write && a.read == b.read && a.isReading == b.isReading
+    }
+
+    mutating func add(_ fraction: Double, at time: Date, reading: Bool) {
+        if reading != isReading { isReading = reading; marks = []; now = nil }
+        if let last = marks.last, fraction <= last.fraction { return }
+        marks.append((fraction, time))
+        guard marks.count > 1 else { return }
+        // Averaged over the last few steps, so the number can be read.
+        let from = marks[max(0, marks.count - 5)]
+        let seconds = time.timeIntervalSince(from.time)
+        guard seconds > 0 else { return }
+        let point = Point(fraction: fraction, speed: (fraction - from.fraction) * Double(bytes) / 1_000_000 / seconds)
+        if reading { read.append(point) } else { write.append(point) }
+        if now == nil || time.timeIntervalSince(nowChanged) > 0.4 { now = point.speed; nowChanged = time }
+    }
+
+    /// The speed to show. Changes a few times a second, slowly enough to read.
+    private(set) var now: Double?
+    private var nowChanged = Date.distantPast
+
+    /// Time left in this pass.
+    var secondsLeft: Double? {
+        guard let first = marks.first, let last = marks.last, last.fraction - first.fraction > 0.03 else { return nil }
+        return last.time.timeIntervalSince(first.time) / (last.fraction - first.fraction) * (1 - last.fraction)
+    }
+}
+
+func byteText(_ bytes: Int64) -> String {
+    bytes.formatted(.byteCount(style: .file))
+}

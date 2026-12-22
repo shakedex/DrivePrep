@@ -1,0 +1,22 @@
+# DrivePrep
+
+A macOS app for DITs, sold as a product. It pre-clears external drives before camera footage is offloaded: format,
+Spotlight off, folders, rename, speed test, mount and eject. Nothing beyond that unless asked.
+
+## Safety
+
+It erases drives, so these rules come first.
+
+- Never run code that touches a real drive. Never launch the app to use it on this Mac's drives. The demo is fine.
+- Unit tests may be run (`test.sh`); they never reach a device.
+- Only PrepKit may erase, unmount or partition. `EraseCapabilitySweepTests` enforces it; never weaken that test.
+- The erase path and the saved folder file are data-safety code: a failure there must refuse, never carry on.
+- Never overwrite a saved file that could not be read.
+- The app never selects a drive by itself, and never calls a drive empty unless all of it could be read.
+
+## Interface
+
+- One table: a line per drive, the same facts in the same columns, and a toolbar that works on the selected drives.
+- Show what is true now, with the action that changes it next to it. Never hide a drive or a volume.
+- Standard Mac behaviour and controls. Icons with short labels; no explaining sentences on screen, no illustrations.
+- Colour only when it means something, and readable on a selected line.
