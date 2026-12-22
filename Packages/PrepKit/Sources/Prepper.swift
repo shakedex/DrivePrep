@@ -6,10 +6,12 @@ public final class Prepper: Sendable {
     let runner: CommandRunner
     let reader: DriveReader
     let settle: Duration
+    let protected: ProtectedDrives
     private let speedGate = Gate()
 
-    public init(runner: CommandRunner = LiveCommandRunner(), links: LinkReader = IOKitLinkReader(),
-                settle: Duration = .seconds(1)) {
+    public init(protected: ProtectedDrives, runner: CommandRunner = LiveCommandRunner(),
+                links: LinkReader = IOKitLinkReader(), settle: Duration = .seconds(1)) {
+        self.protected = protected
         self.runner = runner
         self.reader = DriveReader(runner: runner, links: links)
         self.settle = settle
@@ -41,21 +43,21 @@ public final class Prepper: Sendable {
         progress(.checking)
         let drive = try await verified(ticked)
         let name = try Self.plannedName(for: drive, options: options)
-        var warnings: [String] = []
+        var tuning: [String] = []
 
         // 2. Erase, or rename, or leave alone.
         var volume: Volume
         if let format = options.format {
             progress(.erasing)
             try await diskutil(["eraseDisk", format.diskutilName, name, "GPT", "/dev/" + drive.id])
-            volume = try await mountedVolume(of: drive.id)
+            volume = try await mountedVolume(of: drive)
         } else {
             guard let current = drive.mainVolume, current.mountPoint != nil else { throw PrepError.notMounted }
             volume = current
             if name != current.name {
                 progress(.renaming)
                 try await diskutil(["rename", current.id, name])
-                volume = try await mountedVolume(of: drive.id)
+                volume = try await mountedVolume(of: drive)
             }
         }
         guard let mount = volume.mountPoint else { throw PrepError.notMounted }
@@ -67,7 +69,7 @@ public final class Prepper: Sendable {
         // 3. Turn off the Mac's background activity on this volume.
         if options.tune {
             progress(.tuning)
-            warnings += try await tune(mount: mount)
+            tuning = try await tune(mount: mount)
         }
 
         // 4. Folder tree.
@@ -77,7 +79,13 @@ public final class Prepper: Sendable {
         }
         try Task.checkCancellation()
 
-        // 5. Speed test.
+        // 5. Read the drive again. What it says now is the answer, not what the steps above reported.
+        progress(.verifying)
+        let warnings = try await problems(on: drive, volume: volume.id, name: name, options: options)
+            ?? tuning + ["Couldn’t check the drive"]
+        try Task.checkCancellation()
+
+        // 6. Speed test.
         var speed: SpeedResult?
         if let bytes = options.speedTestBytes {
             progress(.waitingForSpeedTest)
@@ -95,6 +103,16 @@ public final class Prepper: Sendable {
         guard volume.writable else { throw PrepError.readOnly }
         progress(.waitingForSpeedTest)
         return try await gatedSpeedTest(in: URL(fileURLWithPath: mount, isDirectory: true), bytes: bytes, progress: progress)
+    }
+
+    /// Deletes a test file that an interrupted speed test left behind. Only ever on the person's say-so.
+    public func removeLeftover(_ ticked: Drive) async throws {
+        let drive = try await verified(ticked)
+        for volume in drive.volumes where volume.leftoverBytes != nil {
+            guard let mount = volume.mountPoint else { continue }
+            guard volume.writable else { throw PrepError.readOnly }
+            try SpeedTest.removeLeftover(in: mount)
+        }
     }
 
     /// Mounts one volume, or whatever on the drive isn't mounted yet. Changes nothing else.
@@ -139,6 +157,12 @@ public final class Prepper: Sendable {
         guard drive.size == ticked.size, drive.mediaName == ticked.mediaName, drive.model == ticked.model else {
             throw PrepError.driveChanged
         }
+        // Two drives of the same model look alike; their serials and volumes don't.
+        if ticked.identity.match(drive.identity) == .different { throw PrepError.driveChanged }
+        // Read from disk every time, so nothing the window believes can get past it.
+        let list = protected.now()
+        if list.isUnreadable { throw PrepError.protectedListUnreadable }
+        if list.covers(drive) { throw PrepError.protected }
         for volume in drive.volumes {
             if let mount = volume.mountPoint, mount == "/" || mount.hasPrefix("/System") {
                 throw PrepError.refused("holds a system volume")
@@ -159,12 +183,46 @@ public final class Prepper: Sendable {
     }
 
     /// Waits for the drive's volume to be mounted after an erase or rename.
-    private func mountedVolume(of id: String) async throws -> Volume {
+    private func mountedVolume(of drive: Drive) async throws -> Volume {
         for attempt in 0..<15 {
             if attempt > 0 { try await Task.sleep(for: settle) }
-            if let volume = try? await reader.drive(id).mainVolume, volume.mountPoint != nil { return volume }
+            guard let now = try? await reader.drive(drive.id) else { continue }
+            guard Self.isSameHardware(now, drive) else { throw PrepError.driveChanged }
+            if let volume = now.mainVolume, volume.mountPoint != nil { return volume }
         }
         throw PrepError.notMounted
+    }
+
+    /// An erase gives a drive new IDs, so only what the hardware says counts here.
+    private static func isSameHardware(_ a: Drive, _ b: Drive) -> Bool {
+        if let one = a.link?.serial, let other = b.link?.serial, one != other { return false }
+        return a.size == b.size && a.model == b.model && a.mediaName == b.mediaName
+    }
+
+    /// What is not as ordered, read fresh from the drive. Nil when the drive could not be read.
+    private func problems(on drive: Drive, volume id: Volume.ID, name: String, options: PrepOptions) async throws -> [String]? {
+        guard let now = try? await reader.drive(drive.id) else { return nil }
+        guard Self.isSameHardware(now, drive) else { throw PrepError.driveChanged }
+        guard let volume = now.volumes.first(where: { $0.id == id }), let mount = volume.mountPoint else { return nil }
+        var problems: [String] = []
+        if let format = options.format, !format.matches(filesystem: volume.filesystem) {
+            problems.append("Format is \(volume.filesystem)")
+        }
+        if options.format != nil || options.name != nil {
+            // exFAT may change the case of a name.
+            let isRight = Self.format(of: now) == .exfat ? volume.name.caseInsensitiveCompare(name) == .orderedSame : volume.name == name
+            if !isRight { problems.append("Name is \(volume.name.isEmpty ? "missing" : volume.name)") }
+        }
+        if options.tune {
+            if volume.spotlightOff != true { problems.append("Spotlight is still on") }
+            if volume.fileLogOff != true { problems.append("File-event log is still on") }
+        }
+        let missing = options.folders.filter { path in
+            var isFolder: ObjCBool = false
+            return !(FileManager.default.fileExists(atPath: mount + "/" + path, isDirectory: &isFolder) && isFolder.boolValue)
+        }
+        if !missing.isEmpty { problems.append(missing.count == 1 ? "A folder is missing" : "\(missing.count) folders are missing") }
+        return problems
     }
 
     /// Spotlight indexing and searching off, file-event log off. No admin rights needed.

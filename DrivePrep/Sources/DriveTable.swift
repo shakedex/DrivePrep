@@ -18,30 +18,54 @@ enum Column {
 
 struct DriveTable: View {
     @Bindable var list: DriveList
+    @FocusState private var hasKeys: Bool
+    @State private var unlocking: DriveItem?
 
     var body: some View {
         VStack(spacing: 0) {
+            if list.protectedUnreadable {
+                HStack(spacing: 10) {
+                    Label("Can’t read the protected list. All drives are locked.", systemImage: "exclamationmark.triangle.fill")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Color.warning)
+                    Spacer()
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([list.protectedFile]) }
+                }
+                .padding(.horizontal, Column.margin)
+                .padding(.vertical, 10)
+                Divider()
+            }
             header
             Divider()
             // The Mac's own selection: click for one, ⌘ or ⇧ for more, arrows, ⌘A.
             List(list.drives, selection: $list.ticked) { item in
-                DriveRow(list: list, item: item)
+                DriveRow(list: list, item: item) { unlocking = item }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
             }
             .listStyle(.plain)
+            .focused($hasKeys)   // so ⌘A and the arrows work from the start
+            .onAppear { hasKeys = true }
+            .onChange(of: list.ticked) { hasKeys = true }
             .environment(\.defaultMinListRowHeight, 64)
             .scrollBounceBehavior(.basedOnSize)
+        }
+        .confirmationDialog("Unprotect \(unlocking?.title ?? "")?", isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } },
+                            presenting: unlocking) { item in
+            Button("Unprotect", role: .destructive) { list.unprotect(item) }   // so Return doesn't do it
+        } message: { _ in
+            Text("It can be erased again.")
         }
     }
 
     private var header: some View {
         HStack(spacing: Column.gap) {
             Toggle("Select all", isOn: Binding {
-                list.targets.count == list.drives.count
+                !list.open.isEmpty && list.open.allSatisfy { list.ticked.contains($0.id) }
             } set: { all in
-                list.ticked = all ? Set(list.drives.map(\.id)) : []
+                list.ticked = all ? Set(list.open.map(\.id)) : []
             })
+            .disabled(list.open.isEmpty)
             .toggleStyle(.checkbox)
             .labelsHidden()
             .frame(width: Column.tick)
@@ -64,6 +88,7 @@ struct DriveTable: View {
 struct DriveRow: View {
     @Bindable var list: DriveList
     let item: DriveItem
+    let unlock: () -> Void
 
     private var isTicked: Binding<Bool> {
         Binding { list.ticked.contains(item.id) } set: { on in
@@ -88,25 +113,47 @@ struct DriveRow: View {
         }
     }
 
+    private var box: some View {
+        // A button, so the list leaves the click alone. The whole corner counts as the box:
+        // a near miss would drop the rest of the selection.
+        Button { isTicked.wrappedValue.toggle() } label: {
+            Toggle(item.title, isOn: isTicked)
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+                .controlSize(.large)
+                .allowsHitTesting(false)
+                .frame(width: Column.tick)
+                .padding(.leading, Column.margin - Column.listInset)
+                .padding(.trailing, Column.gap / 2)
+                .frame(height: 64)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityRepresentation { Toggle(item.title, isOn: isTicked) }
+        .padding(.trailing, -Column.gap / 2)
+    }
+
+    /// In place of the box: a protected drive can be selected, but nothing is done to it.
+    private var lock: some View {
+        Button(action: unlock) {
+            Label("Unprotect", systemImage: "lock.fill")
+                .labelStyle(.iconOnly)
+                .font(.system(size: 16))
+                .frame(width: Column.tick)
+                .padding(.leading, Column.margin - Column.listInset)
+                .padding(.trailing, Column.gap / 2)
+                .frame(height: 64)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .disabled(list.protectedUnreadable)
+        .help("Unprotect")
+        .padding(.trailing, -Column.gap / 2)
+    }
+
     private var main: some View {
         HStack(spacing: Column.gap) {
-            // A button, so the list leaves the click alone. The whole corner counts as the box:
-            // a near miss would drop the rest of the selection.
-            Button { isTicked.wrappedValue.toggle() } label: {
-                Toggle(item.title, isOn: isTicked)
-                    .toggleStyle(.checkbox)
-                    .labelsHidden()
-                    .controlSize(.large)
-                    .allowsHitTesting(false)
-                    .frame(width: Column.tick)
-                    .padding(.leading, Column.margin - Column.listInset)
-                    .padding(.trailing, Column.gap / 2)
-                    .frame(height: 64)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityRepresentation { Toggle(item.title, isOn: isTicked) }
-            .padding(.trailing, -Column.gap / 2)
+            if item.isProtected { lock } else { box }
             NameCell(item: item) { list.rename(item, to: $0) }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .opacity(item.isMounted || item.volume == nil ? 1 : 0.6)
@@ -122,7 +169,7 @@ struct DriveRow: View {
             WriteCell(item: item).frame(width: Column.speed, alignment: .trailing)
             ReadCell(item: item).frame(width: Column.speed, alignment: .trailing)
             // Kept in a stack so the column holds its width when there is nothing to say.
-            ZStack(alignment: .leading) { Color.clear; StatusCell(item: item) { list.mount(item) } }.frame(width: Column.status)
+            ZStack(alignment: .leading) { Color.clear; StatusCell(item: item) { list.mount(item) } removeLeftover: { list.removeLeftover(item) } }.frame(width: Column.status)
         }
         .frame(height: 64)
     }
@@ -255,7 +302,7 @@ struct VolumeLine: View {
             Label("Mounted", systemImage: "checkmark").foregroundStyle(.secondary)
         } else if item.isMounting, item.mountingVolume == nil || item.mountingVolume == volume.id {
             Text("Mounting").foregroundStyle(.secondary)
-        } else if item.isMounted {
+        } else if item.isMounted, !item.isProtected {
             Button("Mount", action: mount).controlSize(.small).disabled(item.isBusy)
         } else {
             Text("Not mounted").foregroundStyle(.secondary)
@@ -380,10 +427,16 @@ struct TightLabel: LabelStyle {
 struct StatusCell: View {
     let item: DriveItem
     let mount: () -> Void
+    let removeLeftover: () -> Void
     @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
-        if item.isMounting, item.mountingVolume == nil {
+        if item.isProtected {
+            Label(item.trouble?.title ?? "Protected", systemImage: "lock.fill")
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.primary)
+                .help(item.trouble?.detail ?? "")
+        } else if item.isMounting, item.mountingVolume == nil {
             Label("Mounting", systemImage: "externaldrive").foregroundStyle(.secondary)
         } else if item.isEjecting {
             Label("Ejecting", systemImage: "eject.fill").foregroundStyle(.secondary)
@@ -419,7 +472,26 @@ struct StatusCell: View {
                 }
                 Button("Mount", action: mount).controlSize(.small)
             }
-        } else if let trouble = item.trouble {
+        } else if item.isRemovingLeftover {
+            Label("Removing", systemImage: "trash").foregroundStyle(.secondary)
+        } else if let bytes = item.leftoverBytes {
+            VStack(alignment: .leading, spacing: 5) {
+                if item.trouble == nil, item.stage == .resting {
+                    Text("\(byteText(bytes)) test file").foregroundStyle(.secondary)
+                } else {
+                    outcome.lineLimit(1)
+                }
+                Button("Remove Test File", action: removeLeftover).controlSize(.small)
+                    .help("Left by an interrupted speed test, \(byteText(bytes))")
+            }
+        } else {
+            outcome
+        }
+    }
+
+    /// How the last job ended.
+    @ViewBuilder private var outcome: some View {
+        if let trouble = item.trouble {
             message(trouble.title, "xmark.octagon.fill", .red).help(trouble.detail)
         } else if case .done(let what, let warnings) = item.stage {
             if let warning = warnings.first {
@@ -444,6 +516,7 @@ struct StatusCell: View {
         case .renaming: "Renaming"
         case .tuning: "Spotlight off"
         case .folders: "Folders"
+        case .verifying: "Checking"
         case .waitingForSpeedTest: "Waiting"
         case .writing: "Writing"
         case .reading: "Reading"

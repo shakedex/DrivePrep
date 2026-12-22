@@ -11,13 +11,15 @@ public struct Volume: Identifiable, Hashable, Sendable {
     public var writable: Bool
     public var spotlightOff: Bool?   // nil: unknown
     public var fileLogOff: Bool?
+    /// Size of a speed test file that a crash or a pulled cable left here.
+    public var leftoverBytes: Int64?
 
     public init(id: String, name: String, mountPoint: String?, filesystem: String,
                 size: Int64, usedBytes: Int64?, writable: Bool,
-                spotlightOff: Bool? = nil, fileLogOff: Bool? = nil) {
+                spotlightOff: Bool? = nil, fileLogOff: Bool? = nil, leftoverBytes: Int64? = nil) {
         self.id = id; self.name = name; self.mountPoint = mountPoint; self.filesystem = filesystem
         self.size = size; self.usedBytes = usedBytes; self.writable = writable
-        self.spotlightOff = spotlightOff; self.fileLogOff = fileLogOff
+        self.spotlightOff = spotlightOff; self.fileLogOff = fileLogOff; self.leftoverBytes = leftoverBytes
     }
 }
 
@@ -30,12 +32,17 @@ public struct Drive: Identifiable, Hashable, Sendable {
     public var bus: String           // what diskutil calls it: "USB", "PCI-Express", ...
     public var link: Link?           // what the cable is really doing
     public var volumes: [Volume]
+    public var uuids: Set<String>    // of its partitions and volumes
+    public var isFullyRead: Bool     // false when some part of it gave no answer
 
     public init(id: String, model: String, mediaName: String, size: Int64, bus: String,
-                link: Link? = nil, volumes: [Volume]) {
+                link: Link? = nil, volumes: [Volume], uuids: Set<String> = [], isFullyRead: Bool = true) {
         self.id = id; self.model = model; self.mediaName = mediaName
         self.size = size; self.bus = bus; self.link = link; self.volumes = volumes
+        self.uuids = uuids; self.isFullyRead = isFullyRead
     }
+
+    public var identity: DriveIdentity { DriveIdentity(size: size, serial: link?.serial, uuids: uuids) }
 
     /// "USB 3.2, 10 Gb/s", "Thunderbolt", "USB 2, 480 Mb/s"
     public var connection: String {
@@ -133,7 +140,7 @@ public struct PrepOptions: Sendable, Equatable {
 }
 
 public enum PrepStep: Sendable, Equatable {
-    case checking, erasing, renaming, tuning, folders, waitingForSpeedTest
+    case checking, erasing, renaming, tuning, folders, verifying, waitingForSpeedTest
     case writing(Double), reading(Double)   // 0...1
 }
 
@@ -186,6 +193,9 @@ public enum PrepError: LocalizedError, Equatable {
     case readOnly
     case notEnoughSpace
     case inUse
+    case protected                // on the list of drives never to touch
+    case protectedListUnreadable
+    case cannotIdentify
     case commandFailed(String)
 
     public var errorDescription: String? {
@@ -197,6 +207,9 @@ public enum PrepError: LocalizedError, Equatable {
         case .readOnly: "Volume is read-only"
         case .notEnoughSpace: "Not enough free space for the speed test"
         case .inUse: "Something is still using it"
+        case .protected: "This drive is protected"
+        case .protectedListUnreadable: "The list of protected drives can’t be read"
+        case .cannotIdentify: "It has no serial number and no volume to recognise it by"
         case .commandFailed(let why): why
         }
     }

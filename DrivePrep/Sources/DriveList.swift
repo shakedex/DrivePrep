@@ -12,6 +12,8 @@ final class DriveList {
     var drives: [DriveItem] = []
     /// The drives the toolbar acts on. Only the person ticks a drive, never the app.
     var ticked: Set<DriveItem.ID> = []
+    /// The list of protected drives is there but can't be read, so every drive counts as protected.
+    var protectedUnreadable = false
     var cannotRead = false
     var recipe: Recipe { didSet { if recipe != oldValue { saveRecipe() } } }
     var folders: [Folder] { didSet { if folders != oldValue { saveFoldersSoon() } } }
@@ -99,14 +101,50 @@ final class DriveList {
             }
         }
         next += rest.map(DriveItem.init)
+        markProtected(next)
         if next.map(\.id) != drives.map(\.id) { drives = next }
         ticked.formIntersection(next.map(\.id))
     }
 
+    // MARK: Protected drives
+
+    private func markProtected(_ items: [DriveItem]) {
+        let now = backend.protected.now()
+        protectedUnreadable = now.isUnreadable
+        for item in items { item.isProtected = now.covers(item.drive) }
+    }
+
+    /// From here on the app does nothing at all to the ticked drives.
+    func protect() {
+        for item in free {
+            item.trouble = nil
+            do {
+                try backend.protected.protect(item.drive)
+                ticked.remove(item.id)
+            } catch {
+                item.trouble = Trouble("Couldn’t protect", error)
+            }
+        }
+        markProtected(drives)
+    }
+
+    func unprotect(_ item: DriveItem) {
+        do {
+            try backend.protected.unprotect(item.drive)
+        } catch {
+            item.trouble = Trouble("Still protected", error)
+        }
+        markProtected(drives)
+    }
+
+    var protectedFile: URL { backend.protected.file }
+    /// Those the app may work on.
+    var open: [DriveItem] { drives.filter { !$0.isProtected } }
+
     /// The ticked drives, top to bottom.
     var targets: [DriveItem] { drives.filter { ticked.contains($0.id) } }
-    /// Ticked and not already doing something.
-    var free: [DriveItem] { targets.filter { !$0.isBusy } }
+    /// Ticked, not protected and not already doing something. Every action starts from these.
+    var free: [DriveItem] { targets.filter { !$0.isProtected && !$0.isBusy } }
     var ejectable: [DriveItem] { free.filter(\.isMounted) }
     /// Those whose volume can be worked on without formatting.
     var usable: [DriveItem] { free.filter(\.isUsable) }
@@ -168,7 +206,7 @@ final class DriveList {
     /// Erases one drive. Only the red button in the format sheet calls this.
     func erase(_ item: DriveItem, name: String) {
         let name = name.trimmingCharacters(in: .whitespaces)
-        guard drives.contains(where: { $0 === item }), !item.isBusy,
+        guard open.contains(where: { $0 === item }), !item.isBusy,
               Self.problem(with: name, format: recipe.format) == nil else { return }
         item.draft = name
         run(item, PrepOptions(format: recipe.format, name: name, tune: recipe.stopsSpotlight,
@@ -223,7 +261,9 @@ final class DriveList {
         item.work = Task {
             await item.renaming?.value
             await measure(item, bytes: Int64(gigabytes) * 1_000_000_000)
+            await look()   // the test file is gone again
             item.finish(before)
+            await look()   // and the drive may be too, now that nothing holds its line
             if let speed = item.speed, item.trouble == nil {
                 announce("\(item.title) writes at \(Int(speed.writeMBps.rounded())) MB/s", sound: "Glass")
             }
@@ -249,11 +289,27 @@ final class DriveList {
         }
     }
 
+    /// The file an interrupted test left behind. Only the button next to it calls this.
+    func removeLeftover(_ item: DriveItem) {
+        guard !item.isProtected, item.leftoverBytes != nil, !item.isBusy else { return }
+        item.trouble = nil
+        item.isRemovingLeftover = true
+        Task {
+            do {
+                try await backend.removeLeftover(item.drive)
+            } catch {
+                item.trouble = Trouble("Couldn’t remove", error)
+            }
+            await look()
+            item.isRemovingLeftover = false
+        }
+    }
+
     // MARK: Mount and eject
 
     /// One volume, or everything on the drive that isn't mounted.
     func mount(_ item: DriveItem, only volume: Volume.ID? = nil) {
-        guard item.canMount, !item.isBusy else { return }
+        guard !item.isProtected, item.canMount, !item.isBusy else { return }
         item.trouble = nil
         item.isMounting = true
         item.mountingVolume = volume
@@ -270,7 +326,7 @@ final class DriveList {
     }
 
     func eject(_ item: DriveItem) {
-        guard item.isMounted, !item.isBusy else { return }
+        guard !item.isProtected, item.isMounted, !item.isBusy else { return }
         item.trouble = nil
         item.isEjecting = true
         Task {

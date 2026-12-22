@@ -67,6 +67,12 @@ struct MainView: View {
                 .keyboardShortcut("e")
                 .disabled(list.ejectable.isEmpty)
         }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Button("Protect", systemImage: "lock.fill") { list.protect() }
+                .labelStyle(.titleAndIcon)
+                .disabled(list.free.isEmpty)
+        }
     }
 }
 

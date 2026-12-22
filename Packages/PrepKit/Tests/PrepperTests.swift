@@ -4,12 +4,13 @@ import Testing
 
 @Suite struct PrepperTests {
     let mount = temporaryFolder()
+    let protected = ProtectedDrives(file: temporaryFolder().appendingPathComponent("protected.json"))
 
     func setUp(volumeName: String = "MASTER_01", writable: Bool = true) async throws -> (FakeDisks, Prepper, Drive) {
         let disks = FakeDisks(mount: mount.path, volumeName: volumeName, writable: writable)
         let drive = try #require(try await DriveReader(runner: disks, links: FakeLinks()).drives().first)
         disks.calls = []
-        return (disks, Prepper(runner: disks, links: FakeLinks(), settle: .zero), drive)
+        return (disks, Prepper(protected: protected, runner: disks, links: FakeLinks(), settle: .zero), drive)
     }
 
     func options(format: DiskFormat? = nil, name: String? = nil, tune: Bool = false,
@@ -116,6 +117,112 @@ import Testing
         #expect(result.warnings == ["Spotlight is still on"])
     }
 
+    // MARK: The check after a prep
+
+    @Test func everyPrepEndsWithACheckOfTheDrive() async throws {
+        let (_, prepper, drive) = try await setUp()
+        for order in [options(format: .exfat, name: "PROD_01", tune: true, folders: ["Footage/A_Cam"]), options(name: "DAY_02"),
+                      options(tune: true), options(folders: ["Audio"])] {
+            let steps = Steps()
+            let result = try await prepper.prepare(drive, options: order) { steps.add($0) }
+            #expect(steps.all.last == .verifying)
+            #expect(result.warnings.isEmpty)
+        }
+    }
+
+    @Test func theCheckFindsAWrongNameAndFormat() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.afterErase = ["VolumeName": "UNTITLED", "FilesystemName": "MS-DOS FAT32", "FilesystemUserVisibleName": "MS-DOS FAT32"]
+        let result = try await prepper.prepare(drive, options: options(format: .exfat, name: "PROD_01")) { _ in }
+        #expect(result.warnings == ["Format is MS-DOS FAT32", "Name is UNTITLED"])
+    }
+
+    @Test func theCheckAllowsExFATToChangeCase() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.afterErase = ["VolumeName": "PROD_01"]
+        #expect(try await prepper.prepare(drive, options: options(format: .exfat, name: "prod_01")) { _ in }.warnings.isEmpty)
+    }
+
+    @Test func theCheckFindsMissingFoldersAndSpotlightBackOn() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        let folder = mount.appendingPathComponent("Footage")
+        let result = try await prepper.prepare(drive, options: options(tune: true, folders: ["Footage"])) { step in
+            guard step == .verifying else { return }
+            try? FileManager.default.removeItem(at: folder)
+            disks.spotlight = "Indexing enabled."
+        }
+        #expect(result.warnings == ["Spotlight is still on", "A folder is missing"])
+    }
+
+    @Test func aDriveThatCannotBeCheckedIsNotCalledReady() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        let result = try await prepper.prepare(drive, options: options(folders: ["Footage"])) { step in
+            if step == .verifying { disks.external = [] }
+        }
+        #expect(result.warnings == ["Couldn’t check the drive"])
+    }
+
+    @Test func aDriveSwappedDuringTheEraseIsNotWrittenTo() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.driveAfterErase = ["Size": 2_000_398_934_016]
+        await #expect(throws: PrepError.driveChanged) {
+            _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true, folders: ["A"])) { _ in }
+        }
+        #expect(!disks.changes.contains { $0.hasPrefix("mdutil") })
+        #expect(try FileManager.default.contentsOfDirectory(atPath: mount.path).isEmpty)
+    }
+
+    // MARK: A test file left behind
+
+    @Test func lookingAtALeftoverNeverDeletesIt() async throws {
+        let (_, prepper, _) = try await setUp()
+        let file = mount.appendingPathComponent(SpeedTest.fileName)
+        try Data(count: 7).write(to: file)
+        let drive = try await prepper.reader.drive("disk11")
+        #expect(drive.mainVolume?.leftoverBytes == 7)
+        _ = try await prepper.prepare(drive, options: options(tune: true, folders: ["A"])) { _ in }
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test func removingALeftoverDeletesThatOneFile() async throws {
+        let (disks, prepper, _) = try await setUp()
+        let others = ["A001.mov", ".driveprep-speedtest2", ".driveprep-speedtest.mov", "driveprep-speedtest", "Footage/.driveprep-speedtest"]
+        try FileManager.default.createDirectory(at: mount.appendingPathComponent("Footage"), withIntermediateDirectories: true)
+        for name in others + [SpeedTest.fileName] { try Data(count: 3).write(to: mount.appendingPathComponent(name)) }
+        try await prepper.removeLeftover(try await prepper.reader.drive("disk11"))
+        #expect(!FileManager.default.fileExists(atPath: mount.appendingPathComponent(SpeedTest.fileName).path))
+        for name in others { #expect(FileManager.default.fileExists(atPath: mount.appendingPathComponent(name).path), "\(name)") }
+        #expect(disks.changes.isEmpty)
+    }
+
+    @Test func aFolderOrLinkWithThatNameIsLeftAlone() async throws {
+        let (_, prepper, _) = try await setUp()
+        let place = mount.appendingPathComponent(SpeedTest.fileName)
+        let clip = mount.appendingPathComponent("A001.mov")
+        try Data(count: 3).write(to: clip)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        var drive = try await prepper.reader.drive("disk11")
+        #expect(drive.mainVolume?.leftoverBytes == nil)
+        try await prepper.removeLeftover(drive)
+        #expect(FileManager.default.fileExists(atPath: place.path))
+        try FileManager.default.removeItem(at: place)
+        try FileManager.default.createSymbolicLink(at: place, withDestinationURL: clip)
+        drive = try await prepper.reader.drive("disk11")
+        #expect(drive.mainVolume?.leftoverBytes == nil)
+        try await prepper.removeLeftover(drive)
+        #expect(FileManager.default.fileExists(atPath: clip.path))
+    }
+
+    @Test func aLeftoverOnAProtectedDriveIsLeftAlone() async throws {
+        let (_, prepper, _) = try await setUp()
+        let file = mount.appendingPathComponent(SpeedTest.fileName)
+        try Data(count: 3).write(to: file)
+        let drive = try await prepper.reader.drive("disk11")
+        try protected.protect(drive)
+        await #expect(throws: PrepError.protected) { try await prepper.removeLeftover(drive) }
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
     @Test func ejectRunsOneExactCommand() async throws {
         let (disks, prepper, drive) = try await setUp()
         try await prepper.eject(drive)
@@ -196,6 +303,13 @@ import Testing
         #expect((result.speed?.readMBps ?? 0) > 0)
         #expect(!FileManager.default.fileExists(atPath: mount.appendingPathComponent(SpeedTest.fileName).path))
     }
+}
+
+final class Steps: @unchecked Sendable {
+    private let lock = NSLock()
+    private var steps: [PrepStep] = []
+    func add(_ step: PrepStep) { lock.withLock { steps.append(step) } }
+    var all: [PrepStep] { lock.withLock { steps } }
 }
 
 @Suite struct DriveReaderTests {

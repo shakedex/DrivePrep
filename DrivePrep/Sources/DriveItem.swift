@@ -41,8 +41,11 @@ final class DriveItem: Identifiable {
     var speed: SpeedResult?
     /// The speed test as it happens.
     var trace: SpeedTrace?
+    /// On the list of drives never to touch.
+    var isProtected = false
     var isEjecting = false
     var isMounting = false
+    var isRemovingLeftover = false
     /// The one being mounted, when it isn't the whole drive.
     var mountingVolume: Volume.ID?
     var renaming: Task<Void, Never>?
@@ -59,8 +62,13 @@ final class DriveItem: Identifiable {
     var canMount: Bool { drive.mountableVolumes.contains { $0.mountPoint == nil } }
     /// Every volume, when there is more than one. Mounted or not, each keeps its own line.
     var volumeLines: [Volume] { drive.mountableVolumes.count > 1 ? drive.mountableVolumes : [] }
-    /// Mounted and writable, so it can be worked on as it is.
-    var isUsable: Bool { isMounted && volume?.writable == true }
+    /// Mounted, writable and not protected, so it can be worked on as it is.
+    var isUsable: Bool { !isProtected && isMounted && volume?.writable == true }
+    /// What an interrupted speed test left on it.
+    var leftoverBytes: Int64? {
+        let sizes = drive.volumes.compactMap(\.leftoverBytes)
+        return sizes.isEmpty ? nil : sizes.reduce(0, +)
+    }
     var name: String { draft ?? volumeName }
     var title: String { name.isEmpty ? drive.model : name }
 
@@ -101,7 +109,7 @@ final class DriveItem: Identifiable {
         return false
     }
 
-    var isBusy: Bool { isWorking || isEjecting || isMounting }
+    var isBusy: Bool { isWorking || isEjecting || isMounting || isRemovingLeftover }
 
     /// An erase can't be interrupted; a speed test can.
     var canStop: Bool {

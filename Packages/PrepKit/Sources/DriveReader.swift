@@ -64,11 +64,17 @@ public struct DriveReader: Sendable {
         let entry = all.first { $0["DeviceIdentifier"] as? String == id } ?? [:]
 
         var volumeIDs: [String] = []
+        var uuids: Set<String> = []
+        func note(_ part: [String: Any], _ keys: [String]) {
+            for key in keys { if let uuid = part[key] as? String, !uuid.isEmpty { uuids.insert(uuid.uppercased()) } }
+        }
         let partitions = entry["Partitions"] as? [[String: Any]] ?? []
         let skipped: Set<String> = ["EFI", "Microsoft Reserved", "Apple_Boot", "Apple_partition_map", "Apple_Free"]
         for partition in partitions {
             guard let partitionID = partition["DeviceIdentifier"] as? String else { continue }
             let content = partition["Content"] as? String ?? ""
+            // Not the volume UUID here: every EFI partition a Mac makes has the same one.
+            note(partition, ["DiskUUID"])
             if skipped.contains(content) { continue }
             if content == "Apple_APFS" {
                 // The volumes live in a container that names this partition as its store.
@@ -77,6 +83,7 @@ public struct DriveReader: Sendable {
                     guard stores.contains(where: { $0["DeviceIdentifier"] as? String == partitionID }) else { continue }
                     for volume in container["APFSVolumes"] as? [[String: Any]] ?? [] {
                         if let volumeID = volume["DeviceIdentifier"] as? String { volumeIDs.append(volumeID) }
+                        note(volume, ["VolumeUUID"])
                     }
                 }
             } else {
@@ -88,8 +95,13 @@ public struct DriveReader: Sendable {
         }
 
         var volumes: [Volume] = []
+        var isFullyRead = !entry.isEmpty
         for volumeID in volumeIDs {
-            guard let volumeInfo = try? await plist(["info", "-plist", volumeID]) else { continue }
+            guard let volumeInfo = try? await plist(["info", "-plist", volumeID]) else {
+                isFullyRead = false
+                continue
+            }
+            note(volumeInfo, ["VolumeUUID"])
             var volume = Self.volume(volumeID, info: volumeInfo)
             if let mount = volume.mountPoint {
                 // Is the Mac's background activity already off on this volume?
@@ -98,6 +110,7 @@ public struct DriveReader: Sendable {
                     volume.spotlightOff = text.contains("disabled") ? true : text.contains("enabled") ? false : nil
                 }
                 volume.fileLogOff = FileManager.default.fileExists(atPath: mount + "/.fseventsd/no_log")
+                volume.leftoverBytes = SpeedTest.leftover(in: mount)
             }
             volumes.append(volume)
         }
@@ -107,7 +120,8 @@ public struct DriveReader: Sendable {
         if model.hasSuffix(" Media") { model.removeLast(6) }
         if model.isEmpty { model = "External drive" }
         return Drive(id: id, model: model, mediaName: media, size: Self.int(info["Size"]) ?? 0,
-                     bus: info["BusProtocol"] as? String ?? "", link: links.link(forDisk: id), volumes: volumes)
+                     bus: info["BusProtocol"] as? String ?? "", link: links.link(forDisk: id), volumes: volumes,
+                     uuids: uuids, isFullyRead: isFullyRead)
     }
 
     static func volume(_ id: String, info: [String: Any]) -> Volume {

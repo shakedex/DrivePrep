@@ -13,6 +13,10 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
     var mountWorks = true
     var spotlight = "Indexing enabled."
     var mdutilWorks = true
+    /// What the drive turns out to hold after an erase, whatever was ordered.
+    var afterErase: [String: Any] = [:]
+    /// The drive itself, after an erase. For a swap at the wrong moment.
+    var driveAfterErase: [String: Any] = [:]
 
     /// One external 1 TB USB drive with an EFI partition and an exFAT volume mounted at `mount`.
     init(mount: String, volumeName: String = "MASTER_01", writable: Bool = true) {
@@ -57,6 +61,8 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
                 info["disk11s2"]?["FilesystemName"] = arguments[1]
                 info["disk11s2"]?["FilesystemUserVisibleName"] = arguments[1]
                 info["disk11s2"]?["VolumeName"] = arguments[2]
+                info["disk11s2"]?.merge(afterErase) { $1 }
+                info["disk11"]?.merge(driveAfterErase) { $1 }
                 return CommandOutput(status: 0, stdout: Data())
             case "mount":
                 guard mountWorks else { return CommandOutput(status: 1, stdout: Data(), stderr: "Volume on disk11s2 failed to mount") }

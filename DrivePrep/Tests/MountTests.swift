@@ -4,7 +4,10 @@ import Testing
 @testable import DrivePrep
 
 /// A made-up Mac. Like the real one, it keeps listing an ejected drive until the cable is pulled.
-private actor FakeMac: Backend {
+actor FakeMac: Backend {
+    let protected = ProtectedDrives(file: FileManager.default.temporaryDirectory
+        .appendingPathComponent("driveprep-tests-\(UUID().uuidString)/protected.json"))
+    var touched = 0
     var plugged: [Drive]
     var ejectWorks = true
     var mountWorks = true
@@ -22,14 +25,17 @@ private actor FakeMac: Backend {
 
     func prepare(_ drive: Drive, options: PrepOptions,
                  progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {
+        touched += 1
         unmountAll()
         throw PrepError.commandFailed("Couldn't open device")
     }
     func speedTest(_ drive: Drive, bytes: Int64,
                    progress: @escaping @Sendable (PrepStep) -> Void) async throws -> SpeedResult {
-        SpeedResult(writeMBps: 1, readMBps: 1)
+        touched += 1
+        return SpeedResult(writeMBps: 1, readMBps: 1)
     }
     func mount(_ drive: Drive, only volume: Volume.ID?) async throws {
+        touched += 1
         if !mountWorks { throw PrepError.commandFailed("failed to mount") }
         for index in plugged.indices where plugged[index].id == drive.id {
             for v in plugged[index].volumes.indices where volume == nil || plugged[index].volumes[v].id == volume {
@@ -37,7 +43,12 @@ private actor FakeMac: Backend {
             }
         }
     }
+    func removeLeftover(_ drive: Drive) async throws {
+        touched += 1
+        for v in plugged[0].volumes.indices { plugged[0].volumes[v].leftoverBytes = nil }
+    }
     func eject(_ drive: Drive) async throws {
+        touched += 1
         if !ejectWorks { throw PrepError.inUse }
         unmountAll()
     }
@@ -143,6 +154,22 @@ private actor FakeMac: Backend {
         await list.look()
         #expect(list.drives.count == 1)
         #expect(item.trouble?.title == "Still in use")
+    }
+
+    @Test func aLeftoverTestFileStaysUntilItsButtonIsPressed() async {
+        var left = drive("disk9")
+        left.volumes[0].leftoverBytes = 5
+        let mac = FakeMac([left])
+        let list = DriveList(demo: mac)
+        await list.look()
+        await list.look()
+        let item = list.drives[0]
+        #expect(item.leftoverBytes == 5)
+        #expect(await mac.touched == 0)
+        list.removeLeftover(item)
+        await settle { item.leftoverBytes == nil && !item.isBusy }
+        #expect(item.leftoverBytes == nil)
+        #expect(item.trouble == nil)
     }
 
     @Test func aFailedEraseStaysAndSaysSo() async {

@@ -3,11 +3,14 @@ import PrepKit
 
 /// What the window needs from the outside world.
 protocol Backend: Sendable {
+    /// The drives never to touch. The same list the engine checks.
+    var protected: ProtectedDrives { get }
     func drives() async -> [Drive]?   // nil: the drives could not be read
     func prepare(_ drive: Drive, options: PrepOptions,
                  progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult
     func speedTest(_ drive: Drive, bytes: Int64,
                    progress: @escaping @Sendable (PrepStep) -> Void) async throws -> SpeedResult
+    func removeLeftover(_ drive: Drive) async throws
     /// One volume, or everything on the drive that isn't mounted.
     func mount(_ drive: Drive, only volume: Volume.ID?) async throws
     func eject(_ drive: Drive) async throws
@@ -15,8 +18,14 @@ protocol Backend: Sendable {
 
 /// The real thing: every change to a drive goes through PrepKit.
 struct LiveBackend: Backend {
+    let protected: ProtectedDrives
     let reader = DriveReader()
-    let prepper = Prepper()
+    let prepper: Prepper
+
+    init(protected: ProtectedDrives = .standard) {
+        self.protected = protected
+        prepper = Prepper(protected: protected)
+    }
 
     func drives() async -> [Drive]? { try? await reader.drives() }
 
@@ -30,6 +39,8 @@ struct LiveBackend: Backend {
         try await prepper.speedTest(drive, bytes: bytes, progress: progress)
     }
 
+    func removeLeftover(_ drive: Drive) async throws { try await prepper.removeLeftover(drive) }
+
     func mount(_ drive: Drive, only volume: Volume.ID?) async throws { try await prepper.mount(drive, only: volume) }
 
     func eject(_ drive: Drive) async throws { try await prepper.eject(drive) }
@@ -37,6 +48,14 @@ struct LiveBackend: Backend {
 
 /// Made-up drives for looking at the window safely. Started with DRIVEPREP_DEMO=1; touches nothing.
 actor DemoBackend: Backend {
+    /// A throwaway list of its own, never the real one.
+    let protected = ProtectedDrives(file: FileManager.default.temporaryDirectory
+        .appendingPathComponent("driveprep-demo-\(UUID().uuidString)/protected-drives.json"))
+
+    init() {
+        try? protected.protect(list[list.count - 1])   // so there is one to look at
+    }
+
     private var list: [Drive] = [
         Drive(id: "demo1", model: "SanDisk Extreme 55AE", mediaName: "Extreme", size: 2_000_398_934_016, bus: "USB",
               link: Link(usbBitsPerSecond: 10_000_000_000, product: "Extreme 55AE", serial: "323234394C30"),
@@ -51,8 +70,8 @@ actor DemoBackend: Backend {
         Drive(id: "demo3", model: "LaCie Rugged SSD Pro", mediaName: "Rugged", size: 1_000_204_886_016, bus: "PCI-Express",
               link: Link(thunderbolt: true),
               volumes: [Volume(id: "demo3s1", name: "MASTER_B", mountPoint: "/Volumes/MASTER_B", filesystem: "ExFAT",
-                               size: 1_000_204_886_016, usedBytes: 0, writable: true,
-                               spotlightOff: true, fileLogOff: true)]),
+                               size: 1_000_204_886_016, usedBytes: 20_000_000_000, writable: true,
+                               spotlightOff: true, fileLogOff: true, leftoverBytes: 20_000_000_000)]),
         Drive(id: "demo4", model: "Crucial X9 Pro", mediaName: "X9", size: 2_000_398_934_016, bus: "USB",
               link: Link(usbBitsPerSecond: 10_000_000_000), volumes: []),
         // The awkward one: a second volume that isn't mounted, and something keeps it from being ejected.
@@ -68,7 +87,16 @@ actor DemoBackend: Backend {
               link: Link(usbBitsPerSecond: 20_000_000_000),
               volumes: [Volume(id: "demo6s1", name: "ARCHIVE_4", mountPoint: nil, filesystem: "ExFAT",
                                size: 4_000_787_030_016, usedBytes: nil, writable: false)]),
-    ]
+        Drive(id: "demo7", model: "Samsung PSSD T7 Shield", mediaName: "T7", size: 4_000_787_030_016, bus: "USB",
+              link: Link(usbBitsPerSecond: 10_000_000_000, product: "PSSD T7 Shield"),
+              volumes: [Volume(id: "demo7s1", name: "MY_FILES", mountPoint: "/Volumes/MY_FILES", filesystem: "APFS",
+                               size: 4_000_787_030_016, usedBytes: 2_700_000_000_000, writable: true,
+                               spotlightOff: false, fileLogOff: false)]),
+    ].map { drive in
+        var drive = drive
+        drive.link?.serial = "SERIAL-" + drive.id
+        return drive
+    }
     /// What was on a drive when it was ejected, for mounting it again.
     private var ejected: [String: [Volume]] = [
         "demo5": [Volume(id: "demo5s1", name: "SHUTTLE", mountPoint: "/Volumes/SHUTTLE", filesystem: "ExFAT",
@@ -104,6 +132,8 @@ actor DemoBackend: Backend {
             update(drive.id) { $0.spotlightOff = true; $0.fileLogOff = true }
         }
         if !options.folders.isEmpty { progress(.folders); try await Task.sleep(for: .milliseconds(400)) }
+        progress(.verifying)
+        try await Task.sleep(for: .milliseconds(700))
         var speed: SpeedResult?
         if let bytes = options.speedTestBytes {
             speed = try await speedTest(drive, bytes: bytes, progress: progress)
@@ -131,6 +161,11 @@ actor DemoBackend: Backend {
             return SpeedResult(writeMBps: 372, readMBps: 987, writeSamples: samples, sampleBytes: slice)
         }
         return SpeedResult(writeMBps: 912, readMBps: 987, writeSamples: steady(912), sampleBytes: slice)
+    }
+
+    func removeLeftover(_ drive: Drive) async throws {
+        try await Task.sleep(for: .milliseconds(400))
+        update(drive.id) { $0.usedBytes = max(0, ($0.usedBytes ?? 0) - ($0.leftoverBytes ?? 0)); $0.leftoverBytes = nil }
     }
 
     func eject(_ drive: Drive) async throws {

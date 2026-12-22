@@ -21,6 +21,23 @@ public enum SpeedTest {
         } onCancel: { cancelled.set() }
     }
 
+    private static func leftoverPath(in mount: String) -> String {
+        URL(fileURLWithPath: mount, isDirectory: true).appendingPathComponent(fileName).path
+    }
+
+    /// The size of a test file left behind, or nil. Only a plain file with exactly our name counts.
+    static func leftover(in mount: String) -> Int64? {
+        var info = stat()
+        guard lstat(leftoverPath(in: mount), &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return Int64(info.st_size)
+    }
+
+    /// Deletes that one file and nothing else.
+    static func removeLeftover(in mount: String) throws {
+        guard leftover(in: mount) != nil else { return }
+        guard unlink(leftoverPath(in: mount)) == 0 else { throw failure("Could not remove the test file") }
+    }
+
     static func runBlocking(in directory: URL, bytes: Int64, blockSize: Int, cancelled: Flag,
                             progress: (Phase, Double) -> Void) throws -> SpeedResult {
         let values = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityKey])
