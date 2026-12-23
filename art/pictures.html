@@ -5,35 +5,25 @@
      Open in a browser as pictures.html?picture=window&theme=dark to look at one. -->
 <style>
 @font-face { font-family: Archivo; src: url(fonts/Archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
-@font-face { font-family: Marker; src: url(fonts/PermanentMarker.woff2); }
 @font-face { font-family: Inter; src: url(fonts/Inter.woff2); font-weight: 100 900; }
 * { box-sizing: border-box; margin: 0; }
 body { background: transparent; }
 #stage { display: inline-block; }
 
-/* ---------- brand: graphite drives, camera tape, marker ---------- */
-:root { --tape: #ffd02e; --tape-red: #e5402f; --ink: #17181c; }
-.poster { position: relative; overflow: hidden; color: var(--ink); font-family: Archivo; font-stretch: 112%; background: var(--tape); }
-.poster h1 { font-weight: 760; letter-spacing: -.025em; line-height: 1; }
-.poster p { font-weight: 520; font-stretch: 104%; line-height: 1.25; }
-.drives { position: absolute; display: flex; }
-.drive { position: relative; flex: none; width: 266px; height: 160px; border-radius: 30px; overflow: hidden;
-  background: linear-gradient(#4a4e58, #1b1d22); }
-.shade { border-radius: 30px; box-shadow: 0 12px 20px rgb(70 48 0 / .38), 0 2px 4px rgb(70 48 0 / .3); }
-.port { position: absolute; left: 50%; bottom: 12px; width: 44px; height: 13px; margin-left: -22px; border-radius: 7px; background: #050607; }
-.port::after { content: ""; position: absolute; inset: 4.5px 8px; border-radius: 2px; background: #8b919d; }
-.tape { position: absolute; left: -12px; right: -12px; top: 32px; height: 78px; display: flex; align-items: center; justify-content: center; gap: 12px;
-  background: linear-gradient(#ffdc58, var(--tape) 10%, var(--tape) 92%, #eebb17); color: var(--ink); font: 35px/1 Marker; white-space: nowrap;
-  transform: rotate(var(--tilt)); box-shadow: 0 3px 7px rgb(0 0 0 / .45); }
-.tape svg { width: 38px; height: 38px; } .tape svg.i { width: 30px; height: 30px; }
-.tape.red { background: linear-gradient(#ee5a49, var(--tape-red) 10%, var(--tape-red) 92%, #c93324); color: #fff; }
+/* ---------- brand: a drive, and an orange cable that is the tick ---------- */
+.poster { position: relative; overflow: hidden; color: #1c1f25; font-family: Archivo; font-stretch: 112%;
+  background: linear-gradient(#f4f6f8, #c9d0d8); }
+.poster h1 { position: absolute; font-weight: 740; letter-spacing: -.025em; line-height: 1; }
+.poster p { position: absolute; font-weight: 500; font-stretch: 104%; line-height: 1.28; }
+.art { position: absolute; top: 0; right: 0; aspect-ratio: 1; }
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.art img:not([src*=background]) { filter: drop-shadow(0 calc(var(--px) * 26) calc(var(--px) * 15) rgb(20 26 36 / .34)); }
 
 /* ---------- the icon: 824 px plate on a 1024 px canvas, as Apple's template has it ---------- */
 .icon { position: relative; width: 1024px; height: 1024px; }
-.icon div { position: absolute; inset: 100px; border-radius: 186px; }
-.icon .under { background: #1b1d22; box-shadow: 0 10px 24px rgb(0 0 0 / .35); }
-.icon .plate { overflow: hidden; } .icon img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.icon img.lifted { filter: drop-shadow(0 8px 10px rgb(0 0 0 / .45)); }
+.icon > div { position: absolute; inset: 100px; border-radius: 186px; }
+.icon .under { background: #c9d0d8; box-shadow: 0 10px 24px rgb(0 0 0 / .35); }
+.icon .plate { overflow: hidden; }
 
 /* ---------- the window ---------- */
 .light { --win: #fff; --bar: #f7f7f9; --text: #1d1d1f; --dim: #6e6e73; --faint: #b4b4ba; --line: #e4e4e8; --glass: #fff;
@@ -134,10 +124,9 @@ svg.i { width: 1.2em; height: 1.2em; flex: none; }
 const ask = new URLSearchParams(location.search), picture = ask.get('picture') || 'banner', theme = ask.get('theme') || 'light';
 const i = name => `<svg class="i" viewBox="0 0 24 24"><use href="#${name}"/></svg>`;
 
-const tick = '<svg viewBox="290 280 466 440"><path fill="currentColor" d="M300 520C318 494 356 488 380 512C404 538 424 570 442 600C500 500 590 384 706 300C728 286 752 300 744 326C640 420 548 548 486 688C474 716 436 718 422 692C392 634 352 584 306 552C294 543 293 531 300 520Z"/></svg>';
-const drive = (name, tilt, locked) => `<div class="shade"><div class="drive"><div class="port"></div>
-  <div class="tape ${locked ? 'red' : ''}" style="--tilt:${tilt}deg">${name}${locked ? i('lock') : tick}</div></div></div>`;
-const lineup = drive('PROD_01', -3) + drive('PROD_02', 1.8) + drive('PROD_03', -1.4) + drive('MY_FILES', 2.4, true);
+// The drive and cable layers of the icon, `size` px wide, in the top right corner.
+const layers = names => names.map(n => `<img src="icon-layers/${n}.svg">`).join('');
+const art = size => `<div class="art" style="width:${size}px;--px:${size / 1024}px">${layers(['2-drive', '3-cable'])}</div>`;
 
 const none = '<span class="none">–</span>';
 const row = r => `<div class="row ${r.cls || ''}">
@@ -152,16 +141,14 @@ const off = `<span class="say good">${i('check')}Off</span>`;
 const mount = '<span class="button">Mount</span>';
 
 const pictures = {
-  icon: () => `<div class="icon"><div class="under"></div><div class="plate">${['1-drive', '2-port', '3-tape', '4-tick']
-      .map(n => `<img src="icon-layers/${n}.svg" class="${n === '3-tape' ? 'lifted' : ''}">`).join('')}</div></div>`,
-  banner: () => `<div class="poster" style="width:1280px;height:440px">
-      <h1 style="position:absolute;left:64px;top:54px;font-size:104px">DrivePrep</h1>
-      <p style="position:absolute;left:70px;top:170px;font-size:33px">Formats, names and checks drives for camera footage</p>
-      <div class="drives" style="left:70px;top:240px;gap:25.3px">${lineup}</div></div>`,
-  social: () => `<div class="poster" style="width:1280px;height:640px">
-      <h1 style="position:absolute;left:62px;top:100px;font-size:146px">DrivePrep</h1>
-      <p style="position:absolute;left:70px;top:262px;font-size:40px">Formats, names and checks drives for camera footage</p>
-      <div class="drives" style="left:70px;top:404px;gap:25.3px">${lineup}</div></div>`,
+  icon: () => `<div class="icon"><div class="under"></div><div class="plate">
+      <div class="art" style="width:824px;--px:.8px">${layers(['1-background', '2-drive', '3-cable'])}</div></div></div>`,
+  banner: () => `<div class="poster" style="width:1280px;height:440px">${art(520)}
+      <h1 style="left:64px;top:104px;font-size:116px">DrivePrep</h1>
+      <p style="left:71px;top:242px;font-size:36px">Formats, names and checks<br>drives for camera footage</p></div>`,
+  social: () => `<div class="poster" style="width:1280px;height:640px">${art(690)}
+      <h1 style="left:62px;top:104px;font-size:136px">DrivePrep</h1>
+      <p style="left:70px;top:262px;font-size:41px">Formats, names and checks<br>drives for camera footage</p></div>`,
 
   window: () => `<div class="ui pad ${theme}"><div class="window">
     <div class="bar"><div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
