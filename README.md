@@ -1,4 +1,4 @@
-![DrivePrep. Formats, names and checks drives for camera footage](docs/images/banner.png)
+![DrivePrep. Format, name and speed-test drives before you offload](docs/images/banner.png)
 
 DrivePrep is a macOS app that prepares external drives for offloading camera cards. It works on several drives at once:
 
