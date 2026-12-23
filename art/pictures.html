@@ -126,7 +126,7 @@ const i = name => `<svg class="i" viewBox="0 0 24 24"><use href="#${name}"/></sv
 
 // The drive and cable layers of the icon, `size` px wide, in the top right corner.
 const layers = names => names.map(n => `<img src="icon-layers/${n}.svg">`).join('');
-const art = size => `<div class="art" style="width:${size}px;--px:${size / 1024}px">${layers(['2-drive', '3-cable'])}</div>`;
+const art = size => `<div class="art" style="width:${size}px;--px:${size / 1024}px">${layers(['2-cable', '3-drive'])}</div>`;
 
 const none = '<span class="none">–</span>';
 const row = r => `<div class="row ${r.cls || ''}">
@@ -142,7 +142,7 @@ const mount = '<span class="button">Mount</span>';
 
 const pictures = {
   icon: () => `<div class="icon"><div class="under"></div><div class="plate">
-      <div class="art" style="width:824px;--px:.8px">${layers(['1-background', '2-drive', '3-cable'])}</div></div></div>`,
+      <div class="art" style="width:824px;--px:.8px">${layers(['1-background', '2-cable', '3-drive'])}</div></div></div>`,
   banner: () => `<div class="poster" style="width:1280px;height:440px">${art(520)}
       <h1 style="left:64px;top:104px;font-size:116px">DrivePrep</h1>
       <p style="left:71px;top:242px;font-size:36px">Formats, names and checks<br>drives for camera footage</p></div>`,

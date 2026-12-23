@@ -139,7 +139,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 
 Source: `art/pictures.html`, with one entry per image in the `pictures` object. Preview one with `pictures.html?picture=window&theme=dark`. The `window` and `format` images are drawings of the UI, not screenshots. Update them when `DriveTable`, `MainView` or `FormatSheet` changes.
 
-- `art/icon-layers/*.svg`: the app icon in three 1024 px layers, bottom to top: background, drive, cable. No shadows, because Icon Composer adds them. `icon`, `banner` and `social` use the same files.
+- `art/icon-layers/*.svg`: the app icon in three 1024 px layers, bottom to top: background, cable, drive. The drive covers the plug's metal tip: the plug is fully inserted. No shadows, because Icon Composer adds them. `icon`, `banner` and `social` use the same files.
 - Brand colours: cable `#ff5b1a`, drive `#4b515b` to `#1c1f25`, background `#f4f6f8` to `#c9d0d8`. Font: Archivo.
 - `docs/images/social.png`: GitHub social preview, uploaded by hand in the repository settings
 - `render.py` needs `pip install playwright pillow && playwright install chromium`
