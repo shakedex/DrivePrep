@@ -7,7 +7,7 @@ DrivePrep is a Mac app for DITs and anyone who offloads camera cards. Plug in th
   <img alt="The DrivePrep window: seven drives in a table with their used space, format, connection, Spotlight, write and read speed, and status" src="docs/images/window-light.png">
 </picture>
 
-<sub>Drawn with made-up drives.</sub>
+<sub>A drawing of the window, with made-up drives.</sub>
 
 ## Prepare your drives
 
