@@ -1,0 +1,211 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DrivePrep pictures</title>
+<!-- Every picture in docs/images is drawn here. Run ./art/render.py to redraw them.
+     Open in a browser as pictures.html?picture=window&theme=dark to look at one. -->
+<style>
+@font-face { font-family: Archivo; src: url(fonts/Archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: Marker; src: url(fonts/PermanentMarker.woff2); }
+@font-face { font-family: Inter; src: url(fonts/Inter.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { background: transparent; }
+#stage { display: inline-block; }
+
+/* ---------- brand: the colours of the app icon, and camera tape ---------- */
+:root {
+  --blue-top: #2985fa; --blue-bottom: #0840ad; --navy: #21264c; --led: #59e68c;
+  --tape: #ffd02e; --tape-red: #e5402f; --ink: #17181c;
+}
+.poster { position: relative; overflow: hidden; color: #fff; font-family: Archivo; font-stretch: 112%;
+  background: linear-gradient(var(--blue-top), var(--blue-bottom)); }
+.poster h1 { font-weight: 720; letter-spacing: -.022em; line-height: 1; }
+.poster p { font-weight: 460; font-stretch: 104%; line-height: 1.25; }
+.drives { position: absolute; display: flex; }
+.drive { position: relative; flex: none; width: 262px; height: 142px; border-radius: 26px; overflow: visible;
+  background: linear-gradient(#fdfdfd, #cbcdd2); box-shadow: 0 14px 26px rgb(3 18 62 / .42), 0 2px 4px rgb(3 18 62 / .3); }
+.drive .strip { position: absolute; inset: auto 0 0 0; height: 42px; background: var(--navy); border-radius: 0 0 26px 26px; }
+.drive .light { position: absolute; right: 26px; bottom: 13px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--led); box-shadow: 0 0 14px 2px rgb(89 230 140 / .55); }
+.drive svg.locked { position: absolute; right: 23px; bottom: 10px; width: 22px; height: 22px; color: #fff; }
+.tape { position: absolute; left: 22px; top: 24px; height: 52px; padding: 0 20px; background: var(--tape); color: var(--ink);
+  font: 33px/53px Marker; white-space: nowrap; transform: rotate(var(--tilt)); transform-origin: 40% 50%;
+  clip-path: polygon(0 0, 100% 0, 98% 12%, 100% 25%, 97.8% 40%, 99.6% 55%, 98% 70%, 100% 86%, 98.6% 100%, 1% 100%, 0 88%, 1.8% 74%, .2% 60%, 2% 44%, .4% 30%, 1.6% 14%); }
+.stuck { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / .3)); }
+.tape.red { background: var(--tape-red); color: #fff; }
+
+/* ---------- the window ---------- */
+.light { --win: #fff; --bar: #f7f7f9; --text: #1d1d1f; --dim: #6e6e73; --faint: #b4b4ba; --line: #e4e4e8; --glass: #fff;
+  --glass-edge: rgb(0 0 0 / .09); --accent: #0a78ff; --good: #148033; --warn: #b85c00; --bad: #d70015; --fill: #e3e3e8; --field: #fff;
+  --panel: #f3f3f6; --edge: rgb(0 0 0 / .16); --button: #ececf0; }
+.dark { --win: #1e1e20; --bar: #262629; --text: #f3f3f5; --dim: #a1a1a8; --faint: #66666d; --line: #343438; --glass: #37373b;
+  --glass-edge: rgb(255 255 255 / .1); --accent: #0a84ff; --good: #52d973; --warn: #ffad40; --bad: #ff6961; --fill: #48484d; --field: #151517;
+  --panel: #2a2a2e; --edge: rgb(255 255 255 / .2); --button: #47474c; }
+.ui { font-family: Inter; font-size: 14px; color: var(--text); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.pad { padding: 14px 26px 40px; }
+.window { width: 1160px; background: var(--win); border-radius: 22px; overflow: hidden;
+  box-shadow: 0 0 0 1px var(--edge), 0 14px 30px rgb(0 0 0 / .2); }
+.bar { height: 66px; background: var(--bar); display: flex; align-items: center; padding: 0 16px 0 22px; gap: 10px; }
+.dots { display: flex; gap: 9px; margin-right: 16px; } .dots i { width: 14px; height: 14px; border-radius: 50%; }
+.bar b { font-size: 15px; font-weight: 700; display: block; } .bar small { font-size: 12px; color: var(--dim); }
+.group { height: 38px; border-radius: 19px; background: var(--glass); box-shadow: 0 0 0 1px var(--glass-edge), 0 1px 4px rgb(0 0 0 / .08);
+  display: flex; align-items: center; padding: 0 5px; font-weight: 500; font-size: 13px; }
+.group span { display: flex; align-items: center; gap: 6px; padding: 0 9px; }
+.group.main { background: var(--accent); color: #fff; font-weight: 600; }
+svg.i { width: 1.2em; height: 1.2em; flex: none; }
+.row { display: grid; grid-template-columns: 22px 1fr 130px 84px 112px 64px 70px 70px 140px; column-gap: 14px; align-items: center;
+  height: 64px; padding: 0 20px; position: relative; }
+.row::after { content: ""; position: absolute; left: 56px; right: 0; bottom: 0; height: 1px; background: var(--line); }
+.row.head { height: 32px; color: var(--dim); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); }
+.row.head::after, .row.last::after, .row.open::after, .row.part:not(.after)::after { display: none; }
+.row.part { height: 30px; } .row.after { height: 38px; padding-bottom: 8px; }
+.num { text-align: right; }
+.box { width: 17px; height: 17px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--faint); display: block; }
+.box.on { background: #fff; box-shadow: none; color: var(--accent); } .box.on svg { width: 17px; height: 17px; display: block; }
+.box.ticked { background: var(--accent); box-shadow: none; color: #fff; } .box.ticked svg { width: 17px; height: 17px; display: block; }
+.name { display: flex; align-items: center; gap: 12px; min-width: 0; } .name > svg { width: 25px; height: 25px; color: var(--dim); }
+.name b { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; } .name b svg { width: 14px; color: var(--accent); }
+.name small, .two small { font-size: 12px; color: var(--dim); display: block; margin-top: 2px; }
+.used { white-space: nowrap; } .used.files { font-weight: 600; }
+.meter { height: 5px; border-radius: 3px; background: var(--fill); margin-top: 5px; overflow: hidden; } .meter i { display: block; height: 100%; min-width: 2px; background: var(--text); }
+.link { display: flex; align-items: center; gap: 8px; } .link svg { width: 20px; height: 20px; color: var(--dim); }
+.big { font-size: 18px; font-weight: 600; } .live { color: var(--accent); }
+.drop { font-size: 12px; font-weight: 600; color: var(--warn); display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+.none { color: var(--faint); }
+.good { color: var(--good); } .warn { color: var(--warn); font-weight: 600; } .link.warn svg, .link.warn small { color: inherit; }
+.say { display: flex; align-items: center; gap: 6px; } .strong { font-weight: 600; } .dim { color: var(--dim); }
+.away .name { opacity: .6; }
+.button { display: inline-block; font-size: 12px; font-weight: 500; padding: 3px 11px; border-radius: 11px; background: var(--button); }
+.selected { background: var(--accent); color: #fff; border-radius: 10px; margin: 0 8px; padding: 0 12px; }
+.selected::after { display: none; } .selected * { color: inherit !important; } .selected small { opacity: .8; }
+.selected .box.on { color: var(--accent) !important; } .selected .box.on * { color: var(--accent) !important; }
+.selected .meter { background: rgb(255 255 255 / .35); } .selected .meter i { background: #fff; }
+.run { height: 4px; border-radius: 2px; background: var(--fill); margin-top: 6px; overflow: hidden; } .run i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+/* ---------- the format sheet ---------- */
+.sheet { width: 620px; background: var(--win); border-radius: 22px; padding: 24px; box-shadow: 0 0 0 1px var(--edge), 0 14px 30px rgb(0 0 0 / .2); }
+.sheet h2 { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.sheet .top, .sheet .choices, .sheet .end { display: flex; align-items: center; }
+.sheet .panel { background: var(--panel); border-radius: 12px; padding: 0 14px; margin: 18px 0; }
+.sheet .item { display: grid; grid-template-columns: 1fr 92px 16px 170px; gap: 14px; align-items: center; padding: 11px 0; }
+.sheet .item + .item { border-top: 1px solid var(--line); }
+.sheet .item small { font-size: 12.5px; color: var(--dim); display: block; margin-top: 2px; }
+.field { background: var(--field); border-radius: 7px; box-shadow: inset 0 0 0 1px var(--edge); padding: 5px 9px; font-weight: 500; }
+.red { color: var(--bad); font-weight: 600; }
+.choices { gap: 24px; } .choices > span { display: flex; align-items: center; gap: 7px; }
+.pop { background: var(--button); border-radius: 8px; padding: 4px 10px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.end { justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.push { padding: 8px 18px; border-radius: 18px; font-weight: 500; background: var(--button); display: flex; gap: 7px; align-items: center; }
+.push.erase { background: #e0202c; color: #fff; font-weight: 600; }
+.small { padding: 5px 13px; font-size: 13px; margin-left: auto; }
+
+/* ---------- the two diagrams ---------- */
+.fig { width: 830px; padding: 6px 4px 10px; font-size: 16px; }
+.fig .cable { display: grid; grid-template-columns: 200px 1fr; align-items: center; height: 62px; }
+.fig .cable b { font-weight: 600; display: block; } .fig .cable small { font-size: 14px; color: var(--dim); }
+.fig .length { height: 22px; border-radius: 4px; background: var(--accent); } .fig .length.slow { background: var(--warn); }
+.fig .held { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-weight: 600; }
+</style>
+
+<!-- Signs. Drawn for these pictures; the app itself uses the Mac's own symbols. -->
+<svg width="0" height="0" style="position:absolute"><defs>
+<g id="drive" fill="currentColor"><path d="M5.2 5.5h13.6c.8 0 1.5.5 1.8 1.3L22 12.4H2l1.4-5.6c.3-.8 1-1.3 1.8-1.3Z"/><path d="M2 13.7h20v3c0 1-.8 1.8-1.8 1.8H3.8C2.8 18.5 2 17.7 2 16.7Zm16.3 1.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z" fill-rule="evenodd"/></g>
+<g id="lock" fill="currentColor"><path d="M6.5 10V7.5a5.5 5.5 0 0 1 11 0V10h.5A2 2 0 0 1 20 12v7.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2Zm2.2 0h6.6V7.5a3.3 3.3 0 0 0-6.6 0Z" fill-rule="evenodd"/></g>
+<g id="check" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.8 4.3 4.5 8.7-10.5"/></g>
+<g id="done"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm5.4 7.1-6.2 7.7a1.2 1.2 0 0 1-1.8.1l-3-3.1a1.2 1.2 0 1 1 1.7-1.7l2 2.1 5.4-6.6a1.2 1.2 0 1 1 1.9 1.5Z"/></g>
+<g id="pencil" fill="currentColor"><path d="m4 16.5 10.5-10.5 3.5 3.5L7.5 20 3 21Zm11.7-11.7 1.5-1.5a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4l-1.5 1.5Z"/></g>
+<g id="eraser" fill="currentColor"><path d="M13.6 3.6a2 2 0 0 1 2.8 0l4.5 4.5a2 2 0 0 1 0 2.8l-6 6-7.3-7.3ZM6.5 10.7l7.3 7.3-2 2H20v1.5H8.2a2.5 2.5 0 0 1-1.7-.7L3 17.3a2 2 0 0 1 0-2.8Z"/></g>
+<g id="find" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></g>
+<g id="folder" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M13 19H4.5A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5H9l2 2.3h8.5A1.5 1.5 0 0 1 21 8.8V12"/><path d="M18.5 15.5v6m-3-3h6"/></g>
+<g id="gauge" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5.8 18.5a9 9 0 1 1 12.4 0"/><path d="m12 13 3.8-4.3"/><circle cx="12" cy="13" r="1.3" fill="currentColor"/></g>
+<g id="eject" fill="currentColor"><path d="M11 4.5a1.3 1.3 0 0 1 2 0l7 8.3c.7.9.1 2.2-1 2.2H5c-1.1 0-1.7-1.3-1-2.2ZM4 17.5h16V20H4Z"/></g>
+<g id="plug" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3v4m7-4v4M6 7h12v4.5a6 6 0 0 1-12 0Zm6 10.5V21"/></g>
+<g id="bolt" fill="currentColor"><path d="M13.8 2 5 13.5h5.8L9.5 22 19 9.8h-6.2Z"/></g>
+<g id="slow" fill="currentColor"><path d="M3 15.5a7 7 0 0 1 13.8-1.5h.7v-2.2a2.6 2.6 0 1 1 3.7 2.3c0 2-1.3 3.4-3.4 3.4h-.3l.7 2.5h-2.7l-.9-2.5H8.2L7.3 20H4.6l.7-2.5H5a2 2 0 0 1-2-2Z"/></g>
+<g id="down" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></g>
+<g id="right" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></g>
+<g id="turn" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v7a3 3 0 0 0 3 3h11m-4.5-4.5L19 14l-4.5 4.5"/></g>
+<g id="hash" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.5 4 7.5 20m9-16-2 16M4.5 9h16m-17 6h16"/></g>
+<g id="updown" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 9 4.5-4.5L16.5 9m-9 6 4.5 4.5 4.5-4.5"/></g>
+</defs></svg>
+<div id="stage"></div>
+<script>
+const ask = new URLSearchParams(location.search), picture = ask.get('picture') || 'banner', theme = ask.get('theme') || 'light';
+const i = name => `<svg class="i" viewBox="0 0 24 24"><use href="#${name}"/></svg>`;
+
+const drive = (name, tilt, locked) => `<div class="drive"><div class="strip"></div>
+  ${locked ? '<svg class="locked" viewBox="0 0 24 24"><use href="#lock"/></svg>' : '<div class="light"></div>'}
+  <div class="stuck"><div class="tape ${locked ? 'red' : ''}" style="--tilt:${tilt}deg">${name}</div></div></div>`;
+const lineup = drive('PROD_01', -1.8) + drive('PROD_02', 1.2) + drive('PROD_03', -.7) + drive('MY_FILES', 1.6, true);
+
+const none = '<span class="none">–</span>';
+const row = r => `<div class="row ${r.cls || ''}">
+  <div>${r.lock ? `<span style="color:var(--accent);font-size:16px">${i('lock')}</span>` : r.part ? '' : `<span class="box ${r.on ? 'on' : ''}">${r.on ? i('check') : ''}</span>`}</div>
+  ${r.part ? `<div class="name" style="padding-left:36px;gap:8px"><svg class="i" style="width:14px;height:14px;color:var(--faint)" viewBox="0 0 24 24"><use href="#turn"/></svg><span style="font-weight:500;display:flex;gap:6px;align-items:center">${r.name}</span></div>`
+    : `<div class="name">${i('drive')}<div><b>${r.name}${r.pen ? i('pencil') : ''}</b><small>${r.model}</small></div></div>`}
+  <div class="used ${r.full > .001 && !r.part ? 'files' : ''}">${r.used}${r.full != null && !r.part ? `<div class="meter"><i style="width:${r.full * 100}%"></i></div>` : ''}</div>
+  <div>${r.format || ''}</div><div>${r.link || ''}</div><div>${r.spot || ''}</div>
+  <div class="num">${r.write || ''}</div><div class="num">${r.read || ''}</div><div>${r.status || ''}</div></div>`;
+const link = (sign, a, b, cls = '') => `<div class="link two ${cls}">${i(sign)}<div>${a}${b ? `<small>${b}</small>` : ''}</div></div>`;
+const off = `<span class="say good">${i('check')}Off</span>`;
+const mount = '<span class="button">Mount</span>';
+
+const pictures = {
+  banner: () => `<div class="poster" style="width:1280px;height:430px">
+      <h1 style="position:absolute;left:70px;top:58px;font-size:92px">DrivePrep</h1>
+      <p style="position:absolute;left:74px;top:164px;font-size:33px">Gets external drives ready for camera footage</p>
+      <div class="drives" style="left:70px;top:246px;gap:30.6px">${lineup}</div></div>`,
+  social: () => `<div class="poster" style="width:1280px;height:640px">
+      <h1 style="position:absolute;left:70px;top:112px;font-size:128px">DrivePrep</h1>
+      <p style="position:absolute;left:76px;top:258px;font-size:42px">Gets external drives ready for camera footage</p>
+      <div class="drives" style="left:70px;top:412px;gap:30.6px">${lineup}</div></div>`,
+
+  window: () => `<div class="ui pad ${theme}"><div class="window">
+    <div class="bar"><div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+      <div style="flex:1"><b>DrivePrep</b><small>1 of 7 selected</small></div>
+      <div class="group main"><span>${i('eraser')}Format</span></div>
+      <div class="group"><span>${i('find')}Spotlight Off</span><span>${i('folder')}Folders</span><span>${i('gauge')}Speed Test</span></div>
+      <div class="group"><span>${i('eject')}Eject</span></div><div class="group"><span>${i('lock')}Protect</span></div></div>
+    <div class="row head"><div><span class="box" style="width:14px;height:14px"></span></div><div>Name</div><div>Used</div><div>Format</div><div>Connection</div><div>Spotlight</div><div class="num">Write MB/s</div><div class="num">Read MB/s</div><div>Status</div></div>
+    ${[
+      { name: 'PROD_01', pen: 1, model: 'SanDisk Extreme 55AE', used: 'Empty, 2 TB', full: 0, format: 'exFAT', link: link('plug', 'USB 3.2', '10 Gb/s'), spot: off,
+        write: `<span class="big">372</span><div class="drop"><svg width="10" height="10" viewBox="0 0 24 24"><use href="#down"/></svg>240</div>`, read: '<span class="big">987</span>', status: `<span class="say good strong">${i('done')}Ready</span>` },
+      { name: 'PROD_02', pen: 0, model: 'LaCie Rugged SSD Pro', used: 'Empty, 1 TB', full: 0, format: 'exFAT', link: link('bolt', 'Thunderbolt'), spot: off,
+        write: '<span class="big live">2140</span>', read: none, status: `<div style="padding-right:4px"><div style="display:flex;justify-content:space-between"><span style="font-weight:500">Writing</span><span class="dim">6 sec</span></div><div class="run"><i style="width:18%"></i></div></div>` },
+      { cls: 'selected', on: 1, name: 'PROD_A', pen: 1, model: 'Samsung PSSD T7 Shield', used: '812 GB of 4 TB', full: .203, format: 'APFS', link: link('slow', 'USB 2', '480 Mb/s', 'warn'), spot: 'On', write: none, read: none },
+      { name: 'Crucial X9 Pro', model: '&nbsp;', used: '2 TB', format: '<span class="dim">None</span>', link: link('plug', 'USB 3.2', '10 Gb/s'), spot: none, write: none, read: none, cls: 'blank' },
+      { cls: 'open', name: 'G-DRIVE SSD', model: '2 volumes', used: '640 GB of 2 TB', full: .32, link: link('plug', 'USB 3', '5 Gb/s'), write: none, read: none },
+      { cls: 'part', part: 1, name: 'SHUTTLE <svg style="width:13px;color:var(--accent)" class="i" viewBox="0 0 24 24"><use href="#pencil"/></svg>', used: '640 GB of 1.5 TB', format: 'exFAT', spot: 'On', status: `<span class="say dim">${i('check')}Mounted</span>` },
+      { cls: 'part after dim', part: 1, name: 'BACKUP', used: '500 GB', format: 'NTFS', spot: none, status: mount },
+      { cls: 'away', name: 'ARCHIVE_4', model: 'Samsung Portable SSD T9', used: '4 TB', format: 'exFAT', link: link('plug', 'USB 3.2', '20 Gb/s'), spot: none, write: none, read: none, status: `<div class="dim" style="margin-bottom:4px">Not mounted</div>${mount}` },
+      { cls: 'last', lock: 1, name: 'MY_FILES', model: 'Samsung PSSD T7 Shield', used: '2.7 TB of 4 TB', full: .675, format: 'APFS', link: link('plug', 'USB 3.2', '10 Gb/s'), spot: 'On', write: none, read: none, status: `<span class="say strong">${i('lock')}Protected</span>` },
+    ].map(r => r.cls === 'blank' ? row({ ...r, cls: '', name: '<span class="dim" style="font-weight:600">No name</span>', model: 'Crucial X9 Pro' }) : row(r)).join('')}
+    </div></div>`,
+
+  format: () => { const item = (a, b, holds, red, to) => `<div class="item"><div><b style="font-weight:600">${a}</b><small>${b}</small></div>
+      <div class="num ${red ? 'red' : 'dim'}">${holds}</div><span class="dim">${i('right')}</span><div class="field">${to}</div></div>`;
+    const tick = `<span class="box ticked">${i('check')}</span>`;
+    return `<div class="ui pad ${theme}"><div class="sheet">
+      <div class="top"><h2>${i('eraser')}Format 3 Drives</h2><span class="push small">${i('hash')}Number</span></div>
+      <div class="panel">${item('Untitled', 'SanDisk Extreme 55AE, 2 TB', 'Empty', 0, 'PROD_01')}${item('PROD_A', 'Samsung PSSD T7 Shield, 4 TB', '812 GB', 1, 'PROD_02')}${item('MASTER_B', 'LaCie Rugged SSD Pro, 1 TB', '20 GB', 1, 'PROD_03')}</div>
+      <div class="choices"><span>${i('drive')}Format <span class="pop">exFAT ${i('updown')}</span></span><span>${tick}${i('find')}Spotlight off</span><span><span class="box"></span>${i('folder')}Folders</span></div>
+      <div class="end"><span class="push">Cancel</span><span class="push erase">${i('eraser')}Erase 3 Drives</span></div></div></div>`; },
+
+  // The least time the link itself allows for 1 TB: 480 Mb/s is 60 MB/s, 10 Gb/s is 1250 MB/s.
+  cable: () => { const slow = 1e12 / 60e6, fast = 1e12 / 1250e6, full = 440;
+    return `<div class="ui fig ${theme}">
+      <div class="cable"><div><b style="color:var(--warn)">USB 2</b><small>480 Mb/s</small></div><div class="held"><div class="length slow" style="width:${full}px"></div>4 hr, 38 min</div></div>
+      <div class="cable"><div><b>USB 3.2</b><small>10 Gb/s</small></div><div class="held"><div class="length" style="width:${full * fast / slow}px"></div>13 min</div></div></div>`; },
+
+  // The demo's made-up SanDisk: 930 MB/s for 46 GB, then 240.
+  slowdown: () => { const x = gb => 70 + gb * 7.3, y = v => 230 - v * .2, pace = () => Array.from({ length: 101 }, (_, k) => (k < 46 ? 930 : k < 48 ? 560 : 240) + ((k * 37) % 23) - 11);
+    const line = (from, to) => pace().slice(from, to + 1).map((v, k) => `${k ? 'L' : 'M'}${x(from + k).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+    return `<div class="ui fig ${theme}"><svg width="822" height="272" viewBox="0 0 822 272" font-family="Inter" font-size="14" fill="var(--dim)">
+      ${[0, 500, 1000].map(v => `<path d="M70 ${y(v)}H800" stroke="var(--line)"/><text x="58" y="${y(v) + 5}" text-anchor="end">${v}</text>`).join('')}
+      ${[0, 25, 50, 75, 100].map(g => `<text x="${x(g)}" y="256" text-anchor="${g === 100 ? 'end' : g ? 'middle' : 'start'}">${g}${g === 100 ? ' GB' : ''}</text>`).join('')}
+      <path d="${line(0, 45)}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${line(45, 100)}" fill="none" stroke="var(--warn)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="${x(3)}" y="${y(930) + 32}" font-size="17" font-weight="600" fill="var(--text)">930 MB/s</text>
+      <text x="${x(97)}" y="${y(240) - 16}" font-size="17" font-weight="600" fill="var(--warn)" text-anchor="end">240 MB/s</text></svg></div>`; },
+};
+document.getElementById('stage').innerHTML = pictures[picture]();
+</script>
