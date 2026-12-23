@@ -1,99 +1,151 @@
-# Developing DrivePrep
+# DrivePrep development
 
-For people and agents working on the code. What the app does for its users is in [README.md](README.md). The rules for safety and interface are in [CLAUDE.md](CLAUDE.md): read them first, because this app erases drives.
+Reference for developers and coding agents. Read [CLAUDE.md](CLAUDE.md) first: it has the safety and interface rules, and they override everything here.
 
-## Build, test, look
+## Commands
 
-Needs macOS 26 or later and Swift 6. There are no dependencies.
+Requires macOS 26+ and a Swift 6 toolchain. No third-party packages.
 
-```sh
-./test.sh                 # unit tests, with fake disks
-./scripts/build-app.sh    # builds dist/DrivePrep.app, does not launch it
-open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app    # made-up drives, touches nothing
-```
-
-**Always look at the interface in the demo.** Without `DRIVEPREP_DEMO=1` the app works on the drives plugged into this Mac. Agents never start it that way.
-
-The demo has a drive for each awkward case: a USB 2 link, a leftover test file, a blank drive, a second volume that isn't mounted, a drive that refuses to eject, one that isn't mounted, and a protected one. A 100 GB test on the SanDisk shows the slowdown.
-
-## Layout
-
-Two targets. PrepKit does the work, and the app shows it.
-
-| In `Packages/PrepKit/Sources` | |
+| Command | Result |
 | --- | --- |
-| `Prepper.swift` | Everything done to a drive. The only file that erases. |
-| `DriveReader.swift` | Lists external drives with `diskutil`. Reads only. Decides which disks are never touched. |
-| `ProtectedDrives.swift` | The protected list, and how one drive is told from another. |
-| `SpeedTest.swift` | Writes and reads one file with the cache bypassed. Deletes only `.driveprep-speedtest`. |
-| `LinkReader.swift` | Connection speed and serial, from the I/O registry. |
-| `DriveWatcher.swift` | Tells when a disk comes, goes, mounts or is renamed. |
-| `FolderTree.swift` | Folder paths, and the saved folder file. |
-| `VolumeName.swift` | Which names are allowed. |
-| `Models.swift` | `Drive`, `Volume`, `Link`, `PrepOptions`, `PrepError`. |
-| `CommandRunner.swift` | Runs command-line tools. Tests replace it. |
+| `./test.sh` | Runs `swift test`. Fake disks only |
+| `./scripts/build-app.sh` | Release build to `dist/DrivePrep.app`, signed ad hoc. Does not launch it |
+| `open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app` | Launches with `DemoBackend`. Touches no drive, saves no settings |
+| `./art/render.py` | Redraws `docs/images/*.png` and `DrivePrep/Resources/AppIcon.icns` |
 
-| In `DrivePrep/Sources` | |
+Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil` or `mdutil` against a real drive.
+
+## Targets
+
+`Package.swift` defines two targets and their tests.
+
+- **PrepKit** (`Packages/PrepKit/Sources`): all disk access. No UI.
+- **DrivePrep** (`DrivePrep/Sources`): SwiftUI app. Reaches PrepKit's actions only through the `Backend` protocol.
+
+| PrepKit file | Contents |
 | --- | --- |
-| `DriveList.swift` | All drives, the selection, and every action the window can start. |
-| `DriveItem.swift` | One drive and what is happening to it. |
-| `Backend.swift` | The app's only way to PrepKit: `LiveBackend`, and `DemoBackend` for the demo. |
-| `Recipe.swift` | The last choices in the Format sheet, and the folder tree. |
-| `MainView.swift` | The window and its toolbar. |
-| `DriveTable.swift` | The table and its cells. |
-| `FormatSheet.swift` | The Format sheet, with the red button. |
-| `DrivePrepApp.swift` | Starts the app, and holds back quitting while a drive is being worked on. |
+| `Prepper.swift` | `prepare`, `speedTest`, `removeLeftover`, `mount`, `eject`. The only file allowed to erase. `Gate` serialises speed tests |
+| `DriveReader.swift` | `drives()` and `drive(id)`: parse `diskutil list/info -plist` into `Drive`. `refusal(info:)` rejects internal, virtual, disk-image and zero-size disks |
+| `ProtectedDrives.swift` | `DriveIdentity.match`, `ProtectedDrive.covers`, load and save of the protected list |
+| `SpeedTest.swift` | Sequential write, then read, of `.driveprep-speedtest` with `F_NOCACHE`. Finds and deletes a leftover file by that exact name |
+| `LinkReader.swift` | USB link speed, Thunderbolt and serial from IOKit |
+| `DriveWatcher.swift` | DiskArbitration callbacks for appeared, disappeared and changed disks |
+| `FolderTree.swift` | Indented text to folder paths, folder creation, `TemplateStore` |
+| `VolumeName.swift` | Name validation per format |
+| `Models.swift` | `Drive`, `Volume`, `Link`, `DiskFormat`, `PrepOptions`, `PrepStep`, `SpeedResult`, `PrepError` |
+| `CommandRunner.swift` | `Process` wrapper behind a protocol. Tests inject `FakeDisks` |
 
-## What happens when a drive is formatted
+| App file | Contents |
+| --- | --- |
+| `DriveList.swift` | `@MainActor` model: drives, selection (`ticked`), all actions, notifications, saved settings |
+| `DriveItem.swift` | State of one row: `stage`, `trouble`, `speed`, `trace`, busy flags. Also `SpeedTrace` |
+| `Backend.swift` | `Backend` protocol, `LiveBackend`, `DemoBackend` |
+| `MainView.swift` | Window, toolbar, Folders popover |
+| `DriveTable.swift` | Header, rows, one view per column, colours |
+| `FormatSheet.swift` | Format sheet, Erase button, folder editor |
+| `Recipe.swift` | `Recipe` (saved format choices), `Folder` tree and its text form |
+| `DrivePrepApp.swift` | App entry, `QuitGuard` |
 
-1. The red button calls `DriveList.erase`. It stops if the drive is gone, protected or busy, or if the name isn't allowed.
-2. `Prepper.prepare` calls `verified`, as every action does. It reads the drive again and refuses if it isn't external, isn't the drive that was picked, is protected, or holds a system volume. The protected list is read from disk each time.
-3. `diskutil eraseDisk <format> <name> GPT /dev/diskN`. The erase appears once in the code.
-4. It waits for the volume to mount, and checks that it is still the same hardware.
-5. Spotlight off: `mdutil -i off -d`, then `.fseventsd/no_log`. No admin rights.
-6. Folders.
-7. It reads the drive again and compares name, format, Spotlight and folders with the order. No differences means *Ready*. Anything else becomes the warning in Status.
+## Where to make a change
 
-Rename, **Spotlight Off** and **Folders** take the same path without the erase. Several drives are formatted at once, but speed tests run one at a time.
-
-## How a drive is recognised
-
-By serial, and by the UUIDs of its partitions and volumes. Never by name or port. `DriveIdentity.match` answers same, different or unclear:
-
-- A shared UUID means same. So does the same serial with the same size.
-- If both drives have serials, or both have UUIDs, and nothing matched, they are different.
-- Otherwise the same size is unclear, and an unclear drive counts as protected.
-
-## What the app saves
-
-| Where | What | If it can't be read |
+| Change | Edit | Also update |
 | --- | --- | --- |
-| `~/Library/Application Support/DrivePrep/protected-drives.json` | Protected drives | Every drive is locked, and the file is left alone |
-| `~/Library/Application Support/DrivePrep/folder-templates.json` | The folder tree | New folders aren't saved, and the file is left alone |
-| User defaults, `recipe` | Format, Spotlight and Folders choices | Back to exFAT, Spotlight off, no folders |
+| New action on a drive | `Prepper` (call `verified` first), `Backend`, both backends, `DriveList`, `MainView` | `PrepperTests`, a protected-drive case in `ProtectedDrivesTests` |
+| New disk format | `DiskFormat` in `Models.swift`, `VolumeName.problem` | `PrepperTests` |
+| New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, `art/pictures.html` |
+| New check after an action | `Prepper.problems` | Status table in `README.md` |
+| New error | `PrepError` and its `errorDescription` | Status table in `README.md` |
+| Speed test sizes | `DriveList.testSizes` | `README.md` |
+
+## Format sequence
+
+`FormatSheet` → `DriveList.erase` → `Backend.prepare` → `Prepper.prepare`:
+
+1. `DriveList.erase` returns without action if the drive is protected, busy, no longer listed, or the name is invalid.
+2. `Prepper.verified` reads the drive and the protected list from disk again. It throws if:
+   - the disk is not external and physical: `refused`
+   - size, model, media name or identity differ from the selected drive: `driveChanged`
+   - the drive is protected: `protected`
+   - the list can't be read: `protectedListUnreadable`
+   - a volume is mounted at `/` or under `/System`: `refused`
+3. `diskutil eraseDisk <ExFAT|APFS|JHFS+> <name> GPT /dev/<id>`
+4. Wait for a mounted volume: up to 15 reads, 1 s apart. Throws `driveChanged` if the hardware differs.
+5. If Spotlight is to be off: `mdutil -i off -d <mount>`, checked with `mdutil -s`, up to 3 attempts. Then create `<mount>/.fseventsd/no_log`.
+6. If folders are on: `FolderTree.create`. Paths outside the volume throw.
+7. `Prepper.problems` reads the drive again and compares format, name (case-insensitive on exFAT), Spotlight, file log and folders. An empty result shows *Ready*. Anything else is returned in `PrepResult.warnings` and shown in Status.
+
+Rename, Spotlight Off and Folders use the same function with `options.format == nil`, which skips step 3. Rename runs `diskutil rename <volume> <name>`. Formats run in parallel, one per drive. Speed tests run one at a time.
+
+Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
+
+## Drive identity
+
+`DriveIdentity` holds size, USB or Thunderbolt serial, and the UUIDs of all partitions and volumes. EFI volume UUIDs are left out because every Mac-made EFI partition shares one. `match` applies the first rule that fits:
+
+| Condition | Result |
+| --- | --- |
+| At least one UUID in common | `same` |
+| Same serial and same size | `same` |
+| Both have serials, or both have UUIDs | `different` |
+| Same size | `unclear` |
+| Otherwise | `different` |
+
+`same` and `unclear` both count as protected. So does a partly read drive with the same size as a protected one. A drive with no serial and no UUIDs can't be protected (`cannotIdentify`).
+
+## Saved data
+
+| Location | Contents | If unreadable |
+| --- | --- | --- |
+| `~/Library/Application Support/DrivePrep/protected-drives.json` | `[ProtectedDrive]` | All drives locked, file never overwritten |
+| `~/Library/Application Support/DrivePrep/folder-templates.json` | `[FolderTemplate]` | Folder changes not saved, file never overwritten |
+| `UserDefaults`, key `recipe` | `Recipe` as JSON | Defaults: exFAT, Spotlight off, no folders |
+
+## Fixed values
+
+| Value | Location |
+| --- | --- |
+| Under 100 MB used counts as empty | `DriveItem.hasFiles` |
+| Under 4 Gb/s counts as a slow link | `Drive.isSlowLink` |
+| Slowdown: remaining average under 70% of the median of the first fifth | `SpeedResult.slowdown` |
+| Speed test: 8 MiB blocks, 100 samples, 64 MiB kept free | `SpeedTest` |
+| 400 ms wait after a disk event before reading | `DriveList.lookSoon` |
 
 ## Tests
 
-No test reaches a device. `FakeDisks.swift` stands in for `diskutil` and `mdutil` and records each command, so a test can check exactly what would have run. Files go to a temporary folder.
+| Suite | Covers |
+| --- | --- |
+| `PrepperTests` | Exact commands, refusals, the check after each action, eject, mount, speed test, parsing |
+| `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
+| `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
+| `DriveListTests`, `MountTests`, `ProtectTests` | App model: selection, names, numbering, mount and failure states |
 
-`EraseCapabilitySweepTests` reads the source and fails if the app target mentions a disk command, or if anything but `Prepper.swift` can erase. **Never weaken it.** If it fails, the code is in the wrong place.
+- Assert on `FakeDisks.changes`: every command that would have modified a disk.
+- Changes to erase, protect or identity code need a test that proves the refusal.
+- Never edit `EraseCapabilitySweepTests` to make it pass. Move the code into `Prepper.swift`.
 
-A change to erasing, protecting or recognising drives needs a test that shows it refuses when it should.
+## Demo drives
 
-## Pictures
+| Drive | Case |
+| --- | --- |
+| SanDisk Extreme | Empty. A 100 GB test shows a slowdown at 46 GB |
+| Samsung T7 Shield, PROD_A | USB 2, 812 GB used |
+| LaCie Rugged | Thunderbolt, leftover test file |
+| Crucial X9 Pro | Blank, no volumes |
+| G-DRIVE | Two volumes, one unmounted. Eject fails with `inUse` |
+| Samsung T9 | Connected, not mounted |
+| Samsung T7 Shield, MY_FILES | Protected |
 
-`docs/images` is drawn from `art/pictures.html`. The window and the Format sheet there are drawings of the interface, not screenshots, so change them when the interface changes.
+## Images and icon
 
-```sh
-pip install playwright && playwright install chromium
-./art/render.py
-```
+Source: `art/pictures.html`, with one entry per image in the `pictures` object. Preview one with `pictures.html?picture=window&theme=dark`. The `window` and `format` images are drawings of the UI, not screenshots. Update them when `DriveTable`, `MainView` or `FormatSheet` changes.
 
-`social.png` is for the repository's social preview, in the GitHub settings. `art/icon-layers` holds the app icon in four layers, for Icon Composer. The icon in the app today comes from `scripts/make-icon.swift`.
+- `art/icon-layers/*.svg`: the app icon in four 1024 px layers, bottom to top, for Icon Composer
+- `docs/images/social.png`: GitHub social preview, uploaded by hand in the repository settings
+- `render.py` needs `pip install playwright pillow && playwright install chromium`
 
 ## Issues
 
-Open work is in the [milestones](../../milestones), in order. Two labels tell an agent to stop and ask:
+Work through the [milestones](../../milestones) in number order. Issues without a milestone are ideas: don't build them unasked. Don't start an issue with one of these labels without the owner:
 
-- `needs hardware`: has to be tried by a person, on real drives.
-- `decision`: the owner decides first.
+- `needs hardware`: needs a test on real drives
+- `decision`: needs an answer from the owner

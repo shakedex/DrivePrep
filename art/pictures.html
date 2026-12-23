@@ -11,27 +11,29 @@
 body { background: transparent; }
 #stage { display: inline-block; }
 
-/* ---------- brand: the colours of the app icon, and camera tape ---------- */
-:root {
-  --blue-top: #2985fa; --blue-bottom: #0840ad; --navy: #21264c; --led: #59e68c;
-  --tape: #ffd02e; --tape-red: #e5402f; --ink: #17181c;
-}
-.poster { position: relative; overflow: hidden; color: #fff; font-family: Archivo; font-stretch: 112%;
-  background: linear-gradient(var(--blue-top), var(--blue-bottom)); }
-.poster h1 { font-weight: 720; letter-spacing: -.022em; line-height: 1; }
-.poster p { font-weight: 460; font-stretch: 104%; line-height: 1.25; }
+/* ---------- brand: graphite drives, camera tape, marker ---------- */
+:root { --tape: #ffd02e; --tape-red: #e5402f; --ink: #17181c; }
+.poster { position: relative; overflow: hidden; color: var(--ink); font-family: Archivo; font-stretch: 112%; background: var(--tape); }
+.poster h1 { font-weight: 760; letter-spacing: -.025em; line-height: 1; }
+.poster p { font-weight: 520; font-stretch: 104%; line-height: 1.25; }
 .drives { position: absolute; display: flex; }
-.drive { position: relative; flex: none; width: 262px; height: 142px; border-radius: 26px; overflow: visible;
-  background: linear-gradient(#fdfdfd, #cbcdd2); box-shadow: 0 14px 26px rgb(3 18 62 / .42), 0 2px 4px rgb(3 18 62 / .3); }
-.drive .strip { position: absolute; inset: auto 0 0 0; height: 42px; background: var(--navy); border-radius: 0 0 26px 26px; }
-.drive .light { position: absolute; right: 26px; bottom: 13px; width: 16px; height: 16px; border-radius: 50%;
-  background: var(--led); box-shadow: 0 0 14px 2px rgb(89 230 140 / .55); }
-.drive svg.locked { position: absolute; right: 23px; bottom: 10px; width: 22px; height: 22px; color: #fff; }
-.tape { position: absolute; left: 22px; top: 24px; height: 52px; padding: 0 20px; background: var(--tape); color: var(--ink);
-  font: 33px/53px Marker; white-space: nowrap; transform: rotate(var(--tilt)); transform-origin: 40% 50%;
-  clip-path: polygon(0 0, 100% 0, 98% 12%, 100% 25%, 97.8% 40%, 99.6% 55%, 98% 70%, 100% 86%, 98.6% 100%, 1% 100%, 0 88%, 1.8% 74%, .2% 60%, 2% 44%, .4% 30%, 1.6% 14%); }
-.stuck { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / .3)); }
-.tape.red { background: var(--tape-red); color: #fff; }
+.drive { position: relative; flex: none; width: 266px; height: 160px; border-radius: 30px; overflow: hidden;
+  background: linear-gradient(#4a4e58, #1b1d22); }
+.shade { border-radius: 30px; box-shadow: 0 12px 20px rgb(70 48 0 / .38), 0 2px 4px rgb(70 48 0 / .3); }
+.port { position: absolute; left: 50%; bottom: 12px; width: 44px; height: 13px; margin-left: -22px; border-radius: 7px; background: #050607; }
+.port::after { content: ""; position: absolute; inset: 4.5px 8px; border-radius: 2px; background: #8b919d; }
+.tape { position: absolute; left: -12px; right: -12px; top: 32px; height: 78px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: linear-gradient(#ffdc58, var(--tape) 10%, var(--tape) 92%, #eebb17); color: var(--ink); font: 35px/1 Marker; white-space: nowrap;
+  transform: rotate(var(--tilt)); box-shadow: 0 3px 7px rgb(0 0 0 / .45); }
+.tape svg { width: 38px; height: 38px; } .tape svg.i { width: 30px; height: 30px; }
+.tape.red { background: linear-gradient(#ee5a49, var(--tape-red) 10%, var(--tape-red) 92%, #c93324); color: #fff; }
+
+/* ---------- the icon: 824 px plate on a 1024 px canvas, as Apple's template has it ---------- */
+.icon { position: relative; width: 1024px; height: 1024px; }
+.icon div { position: absolute; inset: 100px; border-radius: 186px; }
+.icon .under { background: #1b1d22; box-shadow: 0 10px 24px rgb(0 0 0 / .35); }
+.icon .plate { overflow: hidden; } .icon img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.icon img.lifted { filter: drop-shadow(0 8px 10px rgb(0 0 0 / .45)); }
 
 /* ---------- the window ---------- */
 .light { --win: #fff; --bar: #f7f7f9; --text: #1d1d1f; --dim: #6e6e73; --faint: #b4b4ba; --line: #e4e4e8; --glass: #fff;
@@ -132,10 +134,10 @@ svg.i { width: 1.2em; height: 1.2em; flex: none; }
 const ask = new URLSearchParams(location.search), picture = ask.get('picture') || 'banner', theme = ask.get('theme') || 'light';
 const i = name => `<svg class="i" viewBox="0 0 24 24"><use href="#${name}"/></svg>`;
 
-const drive = (name, tilt, locked) => `<div class="drive"><div class="strip"></div>
-  ${locked ? '<svg class="locked" viewBox="0 0 24 24"><use href="#lock"/></svg>' : '<div class="light"></div>'}
-  <div class="stuck"><div class="tape ${locked ? 'red' : ''}" style="--tilt:${tilt}deg">${name}</div></div></div>`;
-const lineup = drive('PROD_01', -1.8) + drive('PROD_02', 1.2) + drive('PROD_03', -.7) + drive('MY_FILES', 1.6, true);
+const tick = '<svg viewBox="290 280 466 440"><path fill="currentColor" d="M300 520C318 494 356 488 380 512C404 538 424 570 442 600C500 500 590 384 706 300C728 286 752 300 744 326C640 420 548 548 486 688C474 716 436 718 422 692C392 634 352 584 306 552C294 543 293 531 300 520Z"/></svg>';
+const drive = (name, tilt, locked) => `<div class="shade"><div class="drive"><div class="port"></div>
+  <div class="tape ${locked ? 'red' : ''}" style="--tilt:${tilt}deg">${name}${locked ? i('lock') : tick}</div></div></div>`;
+const lineup = drive('PROD_01', -3) + drive('PROD_02', 1.8) + drive('PROD_03', -1.4) + drive('MY_FILES', 2.4, true);
 
 const none = '<span class="none">–</span>';
 const row = r => `<div class="row ${r.cls || ''}">
@@ -150,14 +152,16 @@ const off = `<span class="say good">${i('check')}Off</span>`;
 const mount = '<span class="button">Mount</span>';
 
 const pictures = {
-  banner: () => `<div class="poster" style="width:1280px;height:430px">
-      <h1 style="position:absolute;left:70px;top:58px;font-size:92px">DrivePrep</h1>
-      <p style="position:absolute;left:74px;top:164px;font-size:33px">Gets external drives ready for camera footage</p>
-      <div class="drives" style="left:70px;top:246px;gap:30.6px">${lineup}</div></div>`,
+  icon: () => `<div class="icon"><div class="under"></div><div class="plate">${['1-drive', '2-port', '3-tape', '4-tick']
+      .map(n => `<img src="icon-layers/${n}.svg" class="${n === '3-tape' ? 'lifted' : ''}">`).join('')}</div></div>`,
+  banner: () => `<div class="poster" style="width:1280px;height:440px">
+      <h1 style="position:absolute;left:64px;top:54px;font-size:104px">DrivePrep</h1>
+      <p style="position:absolute;left:70px;top:170px;font-size:33px">Formats, names and checks drives for camera footage</p>
+      <div class="drives" style="left:70px;top:240px;gap:25.3px">${lineup}</div></div>`,
   social: () => `<div class="poster" style="width:1280px;height:640px">
-      <h1 style="position:absolute;left:70px;top:112px;font-size:128px">DrivePrep</h1>
-      <p style="position:absolute;left:76px;top:258px;font-size:42px">Gets external drives ready for camera footage</p>
-      <div class="drives" style="left:70px;top:412px;gap:30.6px">${lineup}</div></div>`,
+      <h1 style="position:absolute;left:62px;top:100px;font-size:146px">DrivePrep</h1>
+      <p style="position:absolute;left:70px;top:262px;font-size:40px">Formats, names and checks drives for camera footage</p>
+      <div class="drives" style="left:70px;top:404px;gap:25.3px">${lineup}</div></div>`,
 
   window: () => `<div class="ui pad ${theme}"><div class="window">
     <div class="bar"><div class="dots"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
