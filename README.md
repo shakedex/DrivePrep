@@ -43,14 +43,16 @@ The lock works only in DrivePrep. Finder, Disk Utility and other apps can still 
 
 ## Other actions
 
-| Action | Result | Erases? |
-| --- | --- | --- |
-| **Spotlight Off** | Turns off Spotlight indexing and the macOS file-change log on the drive | No |
-| **Folders** | Creates your folders. Existing folders and files stay unchanged | No |
-| **Speed Test** | Writes and reads a 5, 20 or 100 GB file, then deletes it. Tests one drive at a time | No |
-| **Eject** (⌘E) | Ejects the selected drives | No |
-| **Mount** | Mounts a drive that is connected but not mounted | No |
-| **Pencil** | Renames the drive | No |
+None of these erase the drive.
+
+| Action | Result |
+| --- | --- |
+| **Spotlight Off** | Turns off Spotlight indexing and the macOS file-change log on the drive |
+| **Folders** | Creates your folders. Existing folders and files stay unchanged |
+| **Speed Test** | Writes and reads a 5, 20 or 100 GB file, then deletes it. Tests one drive at a time |
+| **Eject** (⌘E) | Ejects the selected drives |
+| **Mount** | Mounts a drive that is connected but not mounted |
+| **Pencil** | Renames the drive |
 
 ## Read the table
 
