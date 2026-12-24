@@ -46,7 +46,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | `MainView.swift` | Window, toolbar, Folders popover |
 | `Activity.swift` | `Activity` (one finished job), `ActivityLog` (adds lines to its file, never rewrites it), the CSV export |
 | `ActivityView.swift` | The Activity window |
-| `DriveCommands.swift` | Menu bar: the Drive menu, Check for Updates, Help |
+| `DriveCommands.swift` | Menu bar: the Drive menu with every action and Activity, Check for Updates, Help |
 | `DriveTable.swift` | Header, rows, one view per column, colours |
 | `FormatSheet.swift` | Format sheet, Erase button, folder editor |
 | `Recipe.swift` | `Recipe` (saved format choices), `Folder` tree and its text form |
