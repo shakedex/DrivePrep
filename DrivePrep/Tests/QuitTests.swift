@@ -94,6 +94,23 @@ private actor SlowMac: Backend {
         }
     }
 
+    @Test func updatesWaitWhileADriveIsBusy() async throws {
+        let (_, list, item) = await setUp()
+        let updater = Updater { list.isUnfinished }
+        try updater.allowCheck()
+        list.erase(item, name: "NEW")
+        #expect(throws: (any Error).self) { try updater.allowCheck() }
+        await list.windDown()
+        try updater.allowCheck()
+    }
+
+    @Test func onlyReleasesOfferUpdates() {
+        #expect(Updater.isOffered(version: "2026.12.0", environment: [:]))
+        #expect(!Updater.isOffered(version: "2026.12.0", environment: ["DRIVEPREP_DEMO": "1"]))
+        #expect(!Updater.isOffered(version: "0.0.0", environment: [:]))
+        #expect(!Updater.isOffered(version: nil, environment: [:]))
+    }
+
     @Test func aDriveFormattedElsewhereIsANewLineAndNotSelected() async {
         let (mac, list, item) = await setUp()
         list.ticked = [item.id]
