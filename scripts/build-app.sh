@@ -14,7 +14,12 @@ app=${OUT:-dist}/DrivePrep.app
 swift build -c release --product DrivePrep
 rm -rf $app
 mkdir -p $app/Contents/{MacOS,Resources,Frameworks}
-cp DrivePrep/Resources/AppIcon.icns $app/Contents/Resources/
+# The layered icon for macOS 26, and a flat one made from it.
+icon=$(mktemp -d)
+xcrun actool DrivePrep/Resources/AppIcon.icon --compile $icon --app-icon AppIcon --platform macosx \
+    --minimum-deployment-target 26.0 --output-partial-info-plist $icon/partial.plist > $icon/log || { cat $icon/log; exit 1; }
+cp $icon/Assets.car $icon/AppIcon.icns $app/Contents/Resources/
+rm -r $icon
 cp "$(swift build -c release --show-bin-path)/DrivePrep" $app/Contents/MacOS/DrivePrep
 sparkle=$app/Contents/Frameworks/Sparkle.framework
 ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework $sparkle
@@ -30,6 +35,7 @@ cat > $app/Contents/Info.plist <<EOF
     <key>CFBundleDisplayName</key><string>DrivePrep</string>
     <key>CFBundleIdentifier</key><string>com.shakedex.DrivePrep</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundleExecutable</key><string>DrivePrep</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>

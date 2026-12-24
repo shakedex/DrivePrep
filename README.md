@@ -32,7 +32,7 @@ DrivePrep looks for a new version once a day, and asks before it installs one. I
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/format-dark.png">
-  <img alt="The Format sheet: three drives, the data on each, their new names, and the Erase 3 Drives button" src="docs/images/format-light.png" width="600">
+  <img alt="The Format sheet: three drives, the data on each, their new names, and the Erase 3 Drives button" src="docs/images/format-light.png">
 </picture>
 
 **Which format:** exFAT works on Mac and Windows. APFS and Mac OS Extended are for drives used only with Macs. NTFS, the Windows format, is in the list only if Paragon's NTFS driver is installed on the Mac.

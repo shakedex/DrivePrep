@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Renders art/pictures.html to docs/images/*.png and DrivePrep/Resources/AppIcon.icns.
-Needs: pip install playwright pillow && playwright install chromium"""
+"""Renders art/pictures.html to docs/images/*.png. The window and format images are screenshots, not made here.
+Needs: pip install playwright && playwright install chromium"""
 from pathlib import Path
-from PIL import Image
 from playwright.sync_api import sync_playwright
 
 art = Path(__file__).resolve().parent
 repo = art.parent
 out = repo / "docs" / "images"
 # (picture, theme, pixel scale)
-pictures = [("icon", None, 1), ("banner", None, 2), ("social", None, 1)] + [
-    (name, theme, 2) for name in ("window", "format", "cable", "slowdown") for theme in ("light", "dark")]
+pictures = [("banner", None, 2), ("social", None, 1)] + [
+    (name, theme, 2) for name in ("cable", "slowdown") for theme in ("light", "dark")]
 
 out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
@@ -24,6 +23,3 @@ with sync_playwright() as p:
         print(file.relative_to(repo), file.stat().st_size // 1000, "KB")
         page.close()
     browser.close()
-
-Image.open(out / "icon.png").convert("RGBA").save(repo / "DrivePrep" / "Resources" / "AppIcon.icns")
-print("DrivePrep/Resources/AppIcon.icns")
