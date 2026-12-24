@@ -23,12 +23,7 @@ struct DrivePrepApp: App {
                 .onAppear { quitGuard.list = list }
         }
         .defaultSize(width: 1160, height: 520)
-        .commands {
-            CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") { updater.check() }
-                    .disabled(!updater.canCheck || list.isUnfinished)
-            }
-        }
+        .commands { DriveCommands(list: list, updater: updater) }
     }
 }
 

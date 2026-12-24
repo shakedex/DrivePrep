@@ -45,7 +45,7 @@ The lock works only in DrivePrep. Finder, Disk Utility and other apps can still 
 
 ## Other actions
 
-None of these erase the drive.
+None of these erase the drive. They are also in the **Drive** menu.
 
 | Action | Result |
 | --- | --- |
