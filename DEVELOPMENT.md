@@ -74,6 +74,8 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 6. If folders are on: `FolderTree.create`. Paths outside the volume throw.
 7. `Prepper.problems` reads the drive again and compares format, name (case-insensitive on exFAT), Spotlight, file log and folders. An empty result shows *Ready*. Anything else is returned in `PrepResult.warnings` and shown in Status.
 
+An error after step 3 is thrown as `notFinished`, shown as *Not finished* instead of *Couldn't erase*. Quitting stops speed tests and waits for everything else (`DriveList.windDown`). While a drive is being worked on, `DriveList` holds an activity that keeps the Mac awake.
+
 Rename, Spotlight Off and Folders use the same function with `options.format == nil`, which skips step 3. Rename runs `diskutil rename <volume> <name>`. Formats run in parallel, one per drive. Speed tests run one at a time.
 
 Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
@@ -85,12 +87,14 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | Condition | Result |
 | --- | --- |
 | At least one UUID in common | `same` |
-| Same serial and same size | `same` |
+| Same serial and same size | `sameSerial` |
 | Both have serials, or both have UUIDs | `different` |
 | Same size | `unclear` |
 | Otherwise | `different` |
 
-`same` and `unclear` both count as protected. So does a partly read drive with the same size as a protected one. A drive with no serial and no UUIDs can't be protected (`cannotIdentify`).
+`same`, `sameSerial` and `unclear` all count as protected. So does a partly read drive with the same size as a protected one. `Prepper.verified` throws `driveChanged` for `different`, and for `sameSerial` when both sides have UUIDs.
+
+`unprotect` removes an entry only if it shares a UUID with the drive, or if both are blank with the same serial. Any other entry may belong to another drive, so it stays and gets an exception for this one (`ProtectedDrive.exceptions`). After a format, `follow` moves the exception to the drive's new UUIDs. A drive with no serial and no UUIDs can't be protected (`cannotIdentify`).
 
 ## Saved data
 
@@ -117,7 +121,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | `PrepperTests` | Exact commands, refusals, the check after each action, eject, mount, speed test, parsing |
 | `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
 | `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
-| `DriveListTests`, `MountTests`, `ProtectTests` | App model: selection, names, numbering, mount and failure states |
+| `DriveListTests`, `MountTests`, `ProtectTests`, `QuitTests` | App model: selection, names, numbering, mount, quitting and failure states |
 
 - Assert on `FakeDisks.changes`: every command that would have modified a disk.
 - Changes to erase, protect or identity code need a test that proves the refusal.

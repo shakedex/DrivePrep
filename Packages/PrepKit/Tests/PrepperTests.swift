@@ -165,11 +165,19 @@ import Testing
     @Test func aDriveSwappedDuringTheEraseIsNotWrittenTo() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.driveAfterErase = ["Size": 2_000_398_934_016]
-        await #expect(throws: PrepError.driveChanged) {
+        await #expect(throws: PrepError.notFinished("Drive changed since it was ticked")) {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true, folders: ["A"])) { _ in }
         }
         #expect(!disks.changes.contains { $0.hasPrefix("mdutil") })
         #expect(try FileManager.default.contentsOfDirectory(atPath: mount.path).isEmpty)
+    }
+
+    @Test func aDriveThatDoesNotComeBackAfterAnEraseIsNotFinished() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.afterErase = ["MountPoint": ""]
+        await #expect(throws: PrepError.notFinished("No mounted volume")) {
+            _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
+        }
     }
 
     // MARK: A test file left behind
@@ -394,6 +402,10 @@ final class Steps: @unchecked Sendable {
         #expect(VolumeName.problem("PROD_01", format: .exfat) == nil)
         #expect(VolumeName.problem("TWELVE_CHARS", format: .exfat) != nil)
         #expect(VolumeName.problem("TWELVE_CHARS", format: .apfs) == nil)
+        #expect(VolumeName.problem("ELEVEN_CHAR", format: .exfat) == nil)
+        #expect(VolumeName.problem(String(repeating: "א", count: 11), format: .exfat) == nil)
+        #expect(VolumeName.problem(String(repeating: "🎬", count: 5), format: .exfat) == nil)
+        #expect(VolumeName.problem(String(repeating: "🎬", count: 6), format: .exfat) != nil)
         #expect(VolumeName.problem("A/B", format: .apfs) != nil)
         #expect(VolumeName.problem("", format: nil) != nil)
         #expect(VolumeName.numbered("PROD", index: 1, count: 3) == "PROD_02")

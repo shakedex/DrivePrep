@@ -25,6 +25,9 @@ final class DriveList {
     @ObservationIgnored private var savingFolders: Task<Void, Never>?
     @ObservationIgnored private var askedToNotify = false
     @ObservationIgnored private var currentLook: Task<Void, Never>?
+    /// Held while a drive is being worked on, so the Mac doesn't go to sleep in the middle.
+    @ObservationIgnored private var awake: NSObjectProtocol?
+    var keepsMacAwake: Bool { awake != nil }
     /// Speed tests run one at a time so they don't slow each other down.
     private var testLine: [DriveItem.ID] = []
 
@@ -180,7 +183,6 @@ final class DriveList {
     /// What is wrong with a name, in a few words.
     static func problem(with name: String, format: DiskFormat?) -> String? {
         if name.isEmpty { return "Needs a name" }
-        if format == .exfat, name.count > 11 { return "11 characters max" }
         return VolumeName.problem(name, format: format)
     }
 
@@ -234,18 +236,21 @@ final class DriveList {
             await item.renaming?.value
             do {
                 let result = try await backend.prepare(drive, options: order, progress: reporter(for: item))
+                await look()   // while it still counts as working: a format changes every ID on it
                 if order.format != nil { item.speed = nil }
-                item.finish(.done(done, warnings: result.warnings))
-                await look()
                 item.draft = nil
+                finish(item, .done(done, warnings: result.warnings))
+                await look()
                 announce(order.format == nil ? "\(item.title): \(done)" : "\(item.title) is ready", sound: "Glass")
             } catch {
-                let title = order.format == nil ? "Didn’t work" : "Couldn’t erase"
-                item.trouble = Trouble(title, error)
-                item.finish(.resting)
-                item.draft = nil
+                var title = order.format == nil ? "Didn’t work" : "Couldn’t erase"
+                if case PrepError.notFinished? = error as? PrepError { title = "Not finished" }
                 await look()
-                announce("\(title) \(item.title)", sound: "Basso")
+                item.trouble = Trouble(title, error)
+                item.draft = nil
+                finish(item, .resting)
+                await look()
+                announce("\(item.title): \(title)", sound: "Basso")
             }
         }
     }
@@ -262,7 +267,7 @@ final class DriveList {
             await item.renaming?.value
             await measure(item, bytes: Int64(gigabytes) * 1_000_000_000)
             await look()   // the test file is gone again
-            item.finish(before)
+            finish(item, before)
             await look()   // and the drive may be too, now that nothing holds its line
             if let speed = item.speed, item.trouble == nil {
                 announce("\(item.title) writes at \(Int(speed.writeMBps.rounded())) MB/s", sound: "Glass")
@@ -344,18 +349,36 @@ final class DriveList {
 
     // MARK: Working
 
-    var isWorking: Bool { drives.contains(where: \.isWorking) }
+    var isUnfinished: Bool { drives.contains(where: \.isUnfinished) }
 
-    /// Stops the speed tests, lets an erase finish, and returns when every drive is at rest.
+    /// Stops the speed tests, lets everything else finish, and returns when every drive is at rest.
     func windDown() async {
-        for item in drives { item.work?.cancel() }
-        while isWorking { try? await Task.sleep(for: .milliseconds(100)) }
+        while isUnfinished {
+            for item in drives where item.canStop { item.work?.cancel() }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     private func begin(_ item: DriveItem) {
         askToNotifyOnce()
         item.trouble = nil
         item.stage = .working(.checking)
+        stayAwakeWhileWorking()
+    }
+
+    private func finish(_ item: DriveItem, _ end: DriveItem.Stage) {
+        item.finish(end)
+        stayAwakeWhileWorking()
+    }
+
+    private func stayAwakeWhileWorking() {
+        let isWorking = drives.contains(where: \.isWorking)
+        if isWorking, awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Preparing drives")
+        } else if !isWorking, let activity = awake {
+            ProcessInfo.processInfo.endActivity(activity)
+            awake = nil
+        }
     }
 
     private func reporter(for item: DriveItem) -> @Sendable (PrepStep) -> Void {

@@ -53,7 +53,12 @@ final class DriveItem: Identifiable {
 
     init(_ drive: Drive) { self.drive = drive }
 
-    func isSame(as other: Drive) -> Bool { drive.isSameDevice(as: other) }
+    /// Volumes that all changed mean another drive, or one formatted elsewhere: a new line, not selected.
+    /// Unless the format is ours.
+    func isSame(as other: Drive) -> Bool {
+        guard drive.isSameDevice(as: other) else { return false }
+        return isWorking || drive.uuids.isEmpty || other.uuids.isEmpty || !drive.uuids.isDisjoint(with: other.uuids)
+    }
 
     var volume: Volume? { drive.mainVolume }
     var volumeName: String { volume?.name ?? "" }
@@ -109,6 +114,8 @@ final class DriveItem: Identifiable {
         return false
     }
 
+    /// Quitting now would cut something short.
+    var isUnfinished: Bool { isBusy || renaming != nil }
     var isBusy: Bool { isWorking || isEjecting || isMounting || isRemovingLeftover }
 
     /// An erase can't be interrupted; a speed test can.

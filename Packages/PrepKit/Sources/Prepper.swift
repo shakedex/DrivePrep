@@ -38,8 +38,19 @@ public final class Prepper: Sendable {
         return DiskFormat.allCases.first { $0.matches(filesystem: filesystem) }
     }
 
+    /// An error after the erase comes back as `notFinished`, so nobody is told the drive wasn't erased.
     public func prepare(_ ticked: Drive, options: PrepOptions,
                         progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {
+        let erased = Flag()
+        do {
+            return try await prepare(ticked, options: options, erased: erased, progress: progress)
+        } catch where erased.isSet {
+            throw PrepError.notFinished(error is CancellationError ? "Stopped" : error.localizedDescription)
+        }
+    }
+
+    private func prepare(_ ticked: Drive, options: PrepOptions, erased: Flag,
+                         progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {
         progress(.checking)
         let drive = try await verified(ticked)
         let name = try Self.plannedName(for: drive, options: options)
@@ -50,6 +61,7 @@ public final class Prepper: Sendable {
         if let format = options.format {
             progress(.erasing)
             try await diskutil(["eraseDisk", format.diskutilName, name, "GPT", "/dev/" + drive.id])
+            erased.set()
             volume = try await mountedVolume(of: drive)
         } else {
             guard let current = drive.mainVolume, current.mountPoint != nil else { throw PrepError.notMounted }
@@ -157,8 +169,12 @@ public final class Prepper: Sendable {
         guard drive.size == ticked.size, drive.mediaName == ticked.mediaName, drive.model == ticked.model else {
             throw PrepError.driveChanged
         }
-        // Two drives of the same model look alike; their serials and volumes don't.
-        if ticked.identity.match(drive.identity) == .different { throw PrepError.driveChanged }
+        // Two drives of the same model look alike, and some even share a serial. Their volumes still differ.
+        switch ticked.identity.match(drive.identity) {
+        case .different: throw PrepError.driveChanged
+        case .sameSerial where !ticked.uuids.isEmpty && !drive.uuids.isEmpty: throw PrepError.driveChanged
+        default: break
+        }
         // Read from disk every time, so nothing the window believes can get past it.
         let list = protected.now()
         if list.isUnreadable { throw PrepError.protectedListUnreadable }
@@ -188,7 +204,10 @@ public final class Prepper: Sendable {
             if attempt > 0 { try await Task.sleep(for: settle) }
             guard let now = try? await reader.drive(drive.id) else { continue }
             guard Self.isSameHardware(now, drive) else { throw PrepError.driveChanged }
-            if let volume = now.mainVolume, volume.mountPoint != nil { return volume }
+            if let volume = now.mainVolume, volume.mountPoint != nil {
+                try? protected.follow(drive, to: now)   // if this fails the drive is only locked again
+                return volume
+            }
         }
         throw PrepError.notMounted
     }

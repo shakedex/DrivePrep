@@ -196,6 +196,8 @@ public enum PrepError: LocalizedError, Equatable {
     case protected                // on the list of drives never to touch
     case protectedListUnreadable
     case cannotIdentify
+    case notFullyRead
+    case notFinished(String)      // erased, but something after that failed
     case commandFailed(String)
 
     public var errorDescription: String? {
@@ -210,6 +212,8 @@ public enum PrepError: LocalizedError, Equatable {
         case .protected: "This drive is protected"
         case .protectedListUnreadable: "The list of protected drives can’t be read"
         case .cannotIdentify: "It has no serial number and no volume to recognise it by"
+        case .notFullyRead: "Part of it can’t be read"
+        case .notFinished(let why): why
         case .commandFailed(let why): why
         }
     }

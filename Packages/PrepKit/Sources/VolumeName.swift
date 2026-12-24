@@ -10,7 +10,7 @@ public enum VolumeName {
         }
         if name.contains("/") || name.contains(":") { return "Name cannot contain / or :" }
         if format == .exfat {
-            if name.count > 11 { return "exFAT names are 11 characters at most" }
+            if name.utf16.count > 11 { return "11 characters max" }   // an emoji takes two
             if name.contains(where: { "\"*<>?\\|".contains($0) }) { return "Name has characters exFAT does not allow" }
         } else if name.utf8.count > 127 {
             return "Name is too long"

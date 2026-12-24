@@ -15,6 +15,7 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
     var mdutilWorks = true
     /// What the drive turns out to hold after an erase, whatever was ordered.
     var afterErase: [String: Any] = [:]
+    var partitionAfterErase: [String: Any]?
     /// The drive itself, after an erase. For a swap at the wrong moment.
     var driveAfterErase: [String: Any] = [:]
 
@@ -62,6 +63,7 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
                 info["disk11s2"]?["FilesystemUserVisibleName"] = arguments[1]
                 info["disk11s2"]?["VolumeName"] = arguments[2]
                 info["disk11s2"]?.merge(afterErase) { $1 }
+                if let partitionAfterErase { listing = [["DeviceIdentifier": "disk11", "Partitions": [partitionAfterErase]]] }
                 info["disk11"]?.merge(driveAfterErase) { $1 }
                 return CommandOutput(status: 0, stdout: Data())
             case "mount":

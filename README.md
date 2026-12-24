@@ -37,7 +37,7 @@ It needs macOS 26 or later. There is no public release yet.
 
 ## Protect a drive
 
-Select it and click **Protect**. DrivePrep then refuses to erase, rename, test, mount, eject or write to it. The lock stays after you rename the drive or connect it to another port. To remove it, click the lock at the start of the row.
+Select it and click **Protect**. DrivePrep then refuses to erase, rename, test, mount, eject or write to it. The lock stays after you rename the drive or connect it to another port. To remove it, click the lock at the start of the row. If DrivePrep can't tell a drive from a protected one, it locks that drive too.
 
 The lock works only in DrivePrep. Finder, Disk Utility and other apps can still erase the drive.
 
@@ -90,6 +90,7 @@ After a format, rename, Spotlight or folder action, DrivePrep reads the drive ag
 | **A folder is missing** | Not all folders were created | Click **Folders** |
 | **Couldn't check the drive** | The drive could not be read after the action | Reconnect it and check it before use |
 | **Couldn't erase** | The format did not complete. Hold the pointer over the message for the reason | Fix the cause and format again |
+| **Not finished** | The drive was erased, but a later step failed. Hold the pointer over the message for the reason | Format it again |
 | **Still in use** | Another app has a file open on the drive | Close the file, then eject again |
 | **… test file** | An interrupted speed test left its file on the drive | Click **Remove Test File** |
 | **Can't read the protected list** | DrivePrep locked all drives because its list is damaged or unreadable | Click **Show in Finder** to see the file |

@@ -23,9 +23,9 @@ final class QuitGuard: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let list, list.isWorking else { return .terminateNow }
+        guard let list, list.isUnfinished else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "A drive is still being prepped"
+        alert.messageText = "A drive is still busy"
         alert.addButton(withTitle: "Keep Going")
         alert.addButton(withTitle: "Finish Up and Quit")
         guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
