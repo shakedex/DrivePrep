@@ -22,6 +22,7 @@ It erases drives, so these rules come first.
 - Never say a drive is ready before it was read again and matches what was ordered.
 - Never overwrite a saved file that could not be read.
 - The app never selects a drive by itself, and never calls a drive empty unless all of it could be read.
+- An update is never installed without asking, and never while a drive is busy.
 
 ## Interface
 

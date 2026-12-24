@@ -4,12 +4,15 @@ Reference for developers and coding agents. Read [CLAUDE.md](CLAUDE.md) first: i
 
 ## Commands
 
-Requires macOS 26+ and a Swift 6 toolchain. No third-party packages.
+Requires macOS 26+, Apple silicon and Xcode. The only third-party package is Sparkle, for updates, at an exact version.
 
 | Command | Result |
 | --- | --- |
 | `./test.sh` | Runs `swift test`. Fake disks only |
-| `./scripts/build-app.sh` | Release build to `dist/DrivePrep.app`, signed ad hoc. Does not launch it |
+| `./scripts/build-app.sh` | Release build to `dist/DrivePrep.app`, version 0.0.0, signed ad hoc. Does not launch it |
+| `./scripts/release.sh` | Rehearses a release: signed, notarized disk image and update feed in `dist/release` |
+| `./scripts/release.sh --publish` | The same, then creates the GitHub release. Owner only |
+| `./scripts/test-update.sh` | A demo copy updates itself from a feed on this Mac, and refuses a changed feed |
 | `open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app` | Launches with `DemoBackend`. Touches no drive, saves no settings |
 | `./art/render.py` | Redraws `docs/images/*.png` and `DrivePrep/Resources/AppIcon.icns` |
 
@@ -44,7 +47,8 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | `DriveTable.swift` | Header, rows, one view per column, colours |
 | `FormatSheet.swift` | Format sheet, Erase button, folder editor |
 | `Recipe.swift` | `Recipe` (saved format choices), `Folder` tree and its text form |
-| `DrivePrepApp.swift` | App entry, `QuitGuard` |
+| `DrivePrepApp.swift` | App entry, Check for Updates, `QuitGuard` |
+| `Updater.swift` | Sparkle. Off in the demo and in version 0.0.0. No check while a drive is busy |
 
 ## Where to make a change
 
@@ -139,6 +143,29 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | Samsung T9 | Connected, not mounted |
 | Samsung T7 Shield, MY_FILES | Protected |
 
+## Releases
+
+Releases are made on the owner's Mac, never in CI. CI has no certificate and no key.
+
+**Version:** CalVer, `YEAR.MONTH.N`, without leading zeros: `2026.12.0`, then `2026.12.1`, and January starts at `2027.1.0`. The top heading of `CHANGELOG.md` sets it, and it is both the version and the build number. The tag is `v` plus the version.
+
+1. Each pull request that users notice adds a line under **Unreleased** in `CHANGELOG.md`.
+2. `./scripts/release.sh` rehearses. It builds the commit you are on and prints the version it would get.
+3. Run the hardware test on that disk image.
+4. Open a pull request that renames **Unreleased** to the version, and merge it when CI is green.
+5. On an up-to-date `main`: `./scripts/release.sh --publish`. It stops if `main` differs from GitHub, CI is not green, the version exists, or the repository is private.
+6. The next change starts a new **Unreleased** section.
+
+To take a release back, delete it on GitHub: the feed then comes from the one before. People who already have it keep it, so publish a fixed version.
+
+| Needed on the Mac | Location |
+| --- | --- |
+| Developer ID Application certificate, team N67345KMS8 | Login keychain |
+| Notary login | `notarytool` profile `luna-notary`, or `NOTARY_PROFILE` |
+| Update key, shared with VideoBridge | Login keychain, Sparkle's `ed25519`. If it is lost, updates need a key change |
+
+**Updates:** the app reads `appcast.xml` from the latest GitHub release once a day. `Info.plist` requires a signed feed with this app's bundle ID, and checks the disk image before opening it. Sparkle always asks before installing, and quitting for an update goes through `QuitGuard`. Run `test-update.sh` after changing Sparkle, `Updater.swift` or the `SU…` keys in `build-app.sh`.
+
 ## Images and icon
 
 Source: `art/pictures.html`, with one entry per image in the `pictures` object. Preview one with `pictures.html?picture=window&theme=dark`. The `window` and `format` images are drawings of the UI, not screenshots. Update them when `DriveTable`, `MainView` or `FormatSheet` changes.
@@ -155,3 +182,4 @@ Source: `art/pictures.html`, with one entry per image in the `pictures` object. 
 - One issue per result. Something that belongs to an open issue goes into that issue, not into a new one.
 - Nothing is pushed straight to `main`. Branch from it as `fix/…`, `feat/…`, `ci/…` or `docs/…`, and open a pull request with `Closes #n`.
 - CI (`.github/workflows/ci.yml`) runs the tests and builds the app. Merge with squash, when it is green.
+- A change that users notice adds a line to `CHANGELOG.md`.

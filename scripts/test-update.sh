@@ -1,10 +1,11 @@
 #!/bin/zsh
 # Lets version 2026.1.0 update itself to 2026.1.1 from a feed on this Mac, then checks that a changed feed is refused.
-# Both are demo copies with their own bundle ID, so no drive and no setting is touched.
+# Both are demo copies with their own bundle ID, so no drive and none of your settings is touched.
+# macOS keeps a small settings file for each, named com.shakedex.DrivePrep.selftest.*
 set -e
 cd "${0:A:h}/.."
 work=$(mktemp -d)
-base=com.shakedex.DrivePrep.update-test
+base=com.shakedex.DrivePrep.selftest
 bin=$PWD/.build/artifacts/sparkle/Sparkle/bin
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf $work; true' EXIT
 
@@ -40,8 +41,6 @@ run() {
     kill $app; wait $app 2>/dev/null || true
     for _ in {1..16}; do [[ $(version $1) == 2026.1.1 ]] && break; sleep 0.5; done
     kill $server
-    defaults delete $base.$1 2>/dev/null || true
-    rm -rf ~/Library/Caches/$base.$1
     asked $1 $3 || { echo "✘ $1: never asked for $3"; cat $work/$1/app.log; return 1 }
 }
 
