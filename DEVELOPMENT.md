@@ -128,7 +128,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
 | `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
 | `EraseSafetyTests` | Amounts that stay true while files are copied, unread parts, twin drives, and what the Erase button names |
-| `MenuTests` | Which drives the menu bar works on, and what VoiceOver reads for each row |
+| `MenuTests` | Which drives the menu bar works on, what VoiceOver reads for each row, and the contrast of the colours |
 | `ReportTests` | What Copy Details puts on the clipboard, and denied drives |
 | `DriveListTests`, `MountTests`, `ProtectTests`, `QuitTests` | App model: selection, names, numbering, mount, quitting and failure states |
 

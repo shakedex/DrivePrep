@@ -233,7 +233,7 @@ public enum PrepError: LocalizedError, Equatable {
         case .moreThanShown: "New files on it"
         case .readOnly: "Volume is read-only"
         case .notEnoughSpace: "Not enough free space for the speed test"
-        case .inUse: "Something is still using it"
+        case .inUse: "Still in use"
         case .protected: "This drive is protected"
         case .protectedListUnreadable: "The list of protected drives can’t be read"
         case .cannotIdentify: "It has no serial number and no volume to recognise it by"

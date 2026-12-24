@@ -14,11 +14,6 @@ struct Trouble: Equatable {
     }
 
     init(_ title: String, _ error: Error) {
-        if case PrepError.inUse? = error as? PrepError {
-            self.title = "Still in use"
-            detail = ""
-            return
-        }
         self.title = title
         log = (error as? PrepError)?.log ?? ""
         // "Error: -69877: Couldn't open device" reads better without the number.

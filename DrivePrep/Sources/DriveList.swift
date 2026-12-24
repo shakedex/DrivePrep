@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Observation
 import PrepKit
+import SwiftUI
 import UserNotifications
 
 /// The drives plugged in right now.
@@ -452,6 +453,7 @@ final class DriveList {
     private func announce(_ text: String, sound: String) {
         guard !isDemo else { return }
         NSSound(named: sound)?.play()
+        AccessibilityNotification.Announcement(text).post()
         guard Bundle.main.bundleIdentifier != nil, !NSApp.isActive else { return }
         let note = UNMutableNotificationContent()
         note.title = text
