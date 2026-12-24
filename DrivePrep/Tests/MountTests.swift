@@ -153,7 +153,8 @@ actor FakeMac: Backend {
         await settle { item.trouble != nil && !item.isEjecting }
         await list.look()
         #expect(list.drives.count == 1)
-        #expect(item.trouble?.title == "Still in use")
+        #expect(item.trouble?.title == "Couldn’t eject")
+        #expect(item.trouble?.detail == "Still in use")
     }
 
     @Test func aLeftoverTestFileStaysUntilItsButtonIsPressed() async {

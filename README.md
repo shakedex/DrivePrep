@@ -92,10 +92,10 @@ After a format, rename, Spotlight or folder action, DrivePrep reads the drive ag
 | **Spotlight is still on**, **File-event log is still on** | macOS did not turn it off | Click **Spotlight Off** |
 | **A folder is missing** | Not all folders were created | Click **Folders** |
 | **Couldn't check the drive** | The drive could not be read after the action | Reconnect it and check it before use |
-| **Couldn't erase** | The format did not complete. Hold the pointer over the message for the reason. *New files on it* means files were copied to the drive after you last saw the amount | Fix the cause and format again |
-| **Not finished** | The drive was erased, but a later step failed. Hold the pointer over the message for the reason | Format it again |
+| **Couldn't erase** | The format did not complete. The reason is under it; hold the pointer over it to read all of it. *New files on it* means files were copied to the drive after you last saw the amount | Fix the cause and format again |
+| **Not finished** | The drive was erased, but a later step failed. The reason is under it | Format it again |
 | **No access** | macOS does not let DrivePrep use the drive | Click **Allow Access** and turn on Removable Volumes for DrivePrep |
-| **Still in use** | Another app has a file open on the drive | Close the file, then eject again |
+| **Couldn't eject**, *Still in use* | Another app has a file open on the drive | Close the file, then eject again |
 | **… test file** | An interrupted speed test left its file on the drive | Click **Remove Test File** |
 | **Can't read the protected list** | DrivePrep locked all drives because its list is damaged or unreadable | Click **Show in Finder** to see the file |
 

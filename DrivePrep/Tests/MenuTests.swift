@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import SwiftUI
 import Testing
 @testable import DrivePrep
 
@@ -39,6 +40,24 @@ import Testing
         #expect(list.unlockable?.name == "MY_FILES")
         list.protectedUnreadable = true
         #expect(list.unlockable == nil)
+    }
+
+    /// 4.5 to 1 is the accessibility minimum for small text. Sunlight on a set is worse than an office.
+    @Test func wordsStandOutInLightAndDark() throws {
+        func light(_ colour: Color, _ name: NSAppearance.Name) throws -> Double {
+            var parts: [Double] = []
+            try #require(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
+                let c = NSColor(colour).usingColorSpace(.sRGB)!
+                parts = [c.redComponent, c.greenComponent, c.blueComponent].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            }
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        }
+        func contrast(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
+        for colour in [Color.warning, .bad, .good, .live, .detail] {
+            #expect(contrast(try light(colour, .aqua), 1) >= 4.5)
+            #expect(contrast(try light(colour, .darkAqua), try light(Color(white: 0.17), .darkAqua)) >= 4.5)
+        }
+        #expect(contrast(try light(.erase, .aqua), 1) >= 4.5)
     }
 
     @Test func everyRowSaysWhatItShows() async {
