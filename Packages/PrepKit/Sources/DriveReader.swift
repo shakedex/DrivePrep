@@ -109,8 +109,11 @@ public struct DriveReader: Sendable {
                     let text = (status.text + status.stderr).lowercased()
                     volume.spotlightOff = text.contains("disabled") ? true : text.contains("enabled") ? false : nil
                 }
-                volume.fileLogOff = FileManager.default.fileExists(atPath: mount + "/.fseventsd/no_log")
-                volume.leftoverBytes = SpeedTest.leftover(in: mount)
+                volume.isDenied = Self.isDenied(mount)
+                if !volume.isDenied {
+                    volume.fileLogOff = FileManager.default.fileExists(atPath: mount + "/.fseventsd/no_log")
+                    volume.leftoverBytes = SpeedTest.leftover(in: mount)
+                }
             }
             volumes.append(volume)
         }
@@ -122,6 +125,13 @@ public struct DriveReader: Sendable {
         return Drive(id: id, model: model, mediaName: media, size: Self.int(info["Size"]) ?? 0,
                      bus: info["BusProtocol"] as? String ?? "", link: links.link(forDisk: id), volumes: volumes,
                      uuids: uuids, isFullyRead: isFullyRead)
+    }
+
+    /// Opening the top folder is what macOS asks the person about. It waits for their answer.
+    static func isDenied(_ mount: String) -> Bool {
+        let folder = open(mount, O_RDONLY | O_DIRECTORY)
+        if folder >= 0 { close(folder); return false }
+        return errno == EPERM || errno == EACCES
     }
 
     static func volume(_ id: String, info: [String: Any]) -> Volume {

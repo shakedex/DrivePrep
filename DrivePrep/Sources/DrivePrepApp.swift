@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 @main
@@ -7,6 +8,9 @@ struct DrivePrepApp: App {
     @State private var updater: Updater
 
     init() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+        Logger(subsystem: "com.shakedex.DrivePrep", category: "app")
+            .notice("DrivePrep \(version, privacy: .public), macOS \(ProcessInfo.processInfo.operatingSystemVersionString, privacy: .public)")
         let list = DriveList.standard()
         _list = State(initialValue: list)
         _updater = State(initialValue: Updater { list.isUnfinished })

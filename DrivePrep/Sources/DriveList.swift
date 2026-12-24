@@ -15,6 +15,8 @@ final class DriveList {
     /// The list of protected drives is there but can't be read, so every drive counts as protected.
     var protectedUnreadable = false
     var cannotRead = false
+    /// The first answer is in. Before that, "No drives" would only be a guess.
+    private(set) var hasLooked = false
     var recipe: Recipe { didSet { if recipe != oldValue { saveRecipe() } } }
     var folders: [Folder] { didSet { if folders != oldValue { saveFoldersSoon() } } }
     var foldersCannotBeSaved = false
@@ -91,6 +93,7 @@ final class DriveList {
     private func lookNow() async {
         let found = await backend.drives()
         cannotRead = found == nil
+        hasLooked = true
         var rest = found ?? []
         var next: [DriveItem] = []
         for item in drives {

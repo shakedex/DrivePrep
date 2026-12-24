@@ -85,6 +85,14 @@ struct DriveTable: View {
     }
 }
 
+private extension DriveItem {
+    var report: String? {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        return report(app: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0",
+                      system: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)")
+    }
+}
+
 struct DriveRow: View {
     @Bindable var list: DriveList
     let item: DriveItem
@@ -108,6 +116,15 @@ struct DriveRow: View {
         }
         .font(.system(size: 14))
         .padding(.trailing, Column.margin - Column.listInset)
+        .contentShape(.rect)
+        .contextMenu {
+            if let report = item.report {
+                Button("Copy Details", systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(report, forType: .string)
+                }
+            }
+        }
         .overlay(alignment: .bottom) {
             Divider().padding(.leading, Column.margin - Column.listInset + Column.tick + Column.gap)
         }
@@ -294,11 +311,14 @@ struct VolumeLine: View {
         let size = byteText(volume.size)
         guard isMounted else { return size }
         guard let bytes = volume.usedBytes else { return "Unreadable, \(size)" }
-        return bytes > 100_000_000 ? "\(byteText(bytes)) of \(size)" : "Empty, \(size)"
+        if bytes > 100_000_000 { return "\(byteText(bytes)) of \(size)" }
+        return volume.isDenied ? "Unreadable, \(size)" : "Empty, \(size)"
     }
 
     @ViewBuilder private var status: some View {
-        if isMounted {
+        if volume.isDenied {
+            Label("No access", systemImage: "hand.raised.fill").foregroundStyle(Signal(.warning))
+        } else if isMounted {
             Label("Mounted", systemImage: "checkmark").foregroundStyle(.secondary)
         } else if item.isMounting, item.mountingVolume == nil || item.mountingVolume == volume.id {
             Text("Mounting").foregroundStyle(.secondary)
@@ -367,7 +387,7 @@ struct SpotlightCell: View {
     var body: some View {
         if volume?.spotlightIsOff == true {
             Label("Off", systemImage: "checkmark").foregroundStyle(Signal(.good))
-        } else if volume?.spotlightOff != nil {
+        } else if volume?.isDenied != true, volume?.spotlightOff == false || volume?.fileLogOff == false {
             Text("On")
         } else {
             Text("–").foregroundStyle(.tertiary).accessibilityLabel("Unknown")
@@ -428,6 +448,7 @@ struct StatusCell: View {
     let item: DriveItem
     let mount: () -> Void
     let removeLeftover: () -> Void
+    private static let accessSettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!
     @Environment(\.backgroundProminence) private var prominence
 
     var body: some View {
@@ -471,6 +492,16 @@ struct StatusCell: View {
                     Text("Not mounted").foregroundStyle(.secondary)
                 }
                 Button("Mount", action: mount).controlSize(.small)
+            }
+        } else if item.isDenied {
+            VStack(alignment: .leading, spacing: 5) {
+                if item.trouble == nil, item.stage == .resting {
+                    message("No access", "hand.raised.fill", .warning)
+                } else {
+                    outcome.lineLimit(1)
+                }
+                Button("Allow Access") { NSWorkspace.shared.open(Self.accessSettings) }.controlSize(.small)
+                    .help("Opens Privacy & Security, Files & Folders")
             }
         } else if item.isRemovingLeftover {
             Label("Removing", systemImage: "trash").foregroundStyle(.secondary)

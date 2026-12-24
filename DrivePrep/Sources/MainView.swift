@@ -9,7 +9,9 @@ struct MainView: View {
 
     var body: some View {
         Group {
-            if list.drives.isEmpty {
+            if !list.hasLooked {
+                ProgressView()
+            } else if list.drives.isEmpty {
                 ContentUnavailableView {
                     Label(list.cannotRead ? "Can’t read the drives" : "No drives",
                           systemImage: list.cannotRead ? "exclamationmark.triangle" : "externaldrive")
@@ -24,6 +26,10 @@ struct MainView: View {
         .navigationTitle(list.isDemo ? "DrivePrep Demo" : "DrivePrep")
         .navigationSubtitle(subtitle)
         .toolbar { tools }
+        // Back from System Settings, perhaps with access.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if list.drives.contains(where: \.isDenied) { list.lookSoon() }
+        }
         .sheet(isPresented: $isFormatting) { FormatSheet(list: list, items: list.free) }
     }
 

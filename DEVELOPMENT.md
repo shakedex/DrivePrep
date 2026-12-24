@@ -28,7 +28,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | PrepKit file | Contents |
 | --- | --- |
 | `Prepper.swift` | `prepare`, `speedTest`, `removeLeftover`, `mount`, `eject`. The only file allowed to erase. `Gate` serialises speed tests |
-| `DriveReader.swift` | `drives()` and `drive(id)`: parse `diskutil list/info -plist` into `Drive`. `refusal(info:)` rejects internal, virtual, disk-image and zero-size disks |
+| `DriveReader.swift` | `drives()` and `drive(id)`: parse `diskutil list/info -plist` into `Drive`. `refusal(info:)` rejects internal, virtual, disk-image and zero-size disks. `isDenied` opens a volume's top folder: on `EPERM` or `EACCES` the file log and leftover file stay unknown |
 | `ProtectedDrives.swift` | `DriveIdentity.match`, `ProtectedDrive.covers`, load and save of the protected list |
 | `SpeedTest.swift` | Sequential write, then read, of `.driveprep-speedtest` with `F_NOCACHE`. Finds and deletes a leftover file by that exact name |
 | `LinkReader.swift` | USB link speed, Thunderbolt and serial from IOKit |
@@ -36,7 +36,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | `FolderTree.swift` | Indented text to folder paths, folder creation, `TemplateStore` |
 | `VolumeName.swift` | Name validation per format |
 | `Models.swift` | `Drive`, `Volume`, `Link`, `DiskFormat`, `PrepOptions`, `PrepStep`, `SpeedResult`, `PrepError` |
-| `CommandRunner.swift` | `Process` wrapper behind a protocol. Tests inject `FakeDisks` |
+| `CommandRunner.swift` | `Process` wrapper behind a protocol. Logs every command, and failed ones with their full output: `log show --last 1h --info --predicate 'subsystem == "com.shakedex.DrivePrep"'`. Tests inject `FakeDisks` |
 
 | App file | Contents |
 | --- | --- |
@@ -58,7 +58,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | New disk format | `DiskFormat` in `Models.swift`, `VolumeName.problem` | `PrepperTests` |
 | New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, `art/pictures.html` |
 | New check after an action | `Prepper.problems` | Status table in `README.md` |
-| New error | `PrepError` and its `errorDescription` | Status table in `README.md` |
+| New error | `PrepError` and its `errorDescription`. `log` carries a failed command into Copy Details | Status table in `README.md` |
 | Speed test sizes | `DriveList.testSizes` | `README.md` |
 
 ## Format sequence
@@ -125,6 +125,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | `PrepperTests` | Exact commands, refusals, the check after each action, eject, mount, speed test, parsing |
 | `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
 | `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
+| `ReportTests` | What Copy Details puts on the clipboard, and denied drives |
 | `DriveListTests`, `MountTests`, `ProtectTests`, `QuitTests` | App model: selection, names, numbering, mount, quitting and failure states |
 
 - Assert on `FakeDisks.changes`: every command that would have modified a disk.

@@ -95,11 +95,56 @@ import Testing
     @Test func failedEraseStopsEverythingAfterIt() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.eraseStatus = 1
-        await #expect(throws: PrepError.commandFailed("Error: -69877: Couldn't open device")) {
+        let log = "diskutil eraseDisk ExFAT X GPT /dev/disk11\nExit 1\nError: -69877: Couldn't open device"
+        await #expect(throws: PrepError.commandFailed("Error: -69877: Couldn't open device", log: log)) {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true, folders: ["A"])) { _ in }
         }
         #expect(!disks.changes.contains { $0.hasPrefix("mdutil") })
         #expect(!FileManager.default.fileExists(atPath: mount.appendingPathComponent("A").path))
+    }
+
+    @Test func aFailureAfterTheEraseKeepsItsLog() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.afterErase = ["WritableVolume": false]
+        do {
+            _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true)) { _ in }
+            Issue.record("It should have failed")
+        } catch { #expect(error as? PrepError == .notFinished("Volume is read-only")) }
+        #expect(PrepError.notFinished("a", log: "b").log == "b")
+    }
+
+    // MARK: A volume the app may not look into
+
+    /// A folder nobody may open stands in for access that was not allowed.
+    private func locked<T>(_ work: () async throws -> T) async throws -> T {
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: mount.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: mount.path) }
+        return try await work()
+    }
+
+    @Test func aDeniedVolumeSaysSoInsteadOfGuessing() async throws {
+        let (disks, _, open) = try await setUp()
+        #expect(open.volumes[0].isDenied == false)
+        #expect(open.volumes[0].fileLogOff == false)
+        let drive = try await locked { try await DriveReader(runner: disks, links: FakeLinks()).drive("disk11") }
+        #expect(drive.volumes[0].isDenied)
+        #expect(drive.volumes[0].fileLogOff == nil)
+        #expect(drive.volumes[0].leftoverBytes == nil)
+    }
+
+    @Test func nothingIsWrittenToADeniedVolume() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        try await locked {
+            await #expect(throws: PrepError.noAccess) {
+                _ = try await prepper.prepare(drive, options: options(tune: true, folders: ["A"])) { _ in }
+            }
+            await #expect(throws: PrepError.noAccess) { _ = try await prepper.speedTest(drive, bytes: 1) { _ in } }
+            #expect(disks.changes.isEmpty)
+            // The erase itself needs no access. What comes after it does, and must not be called ready.
+            await #expect(throws: PrepError.notFinished(PrepError.noAccess.localizedDescription)) {
+                _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true)) { _ in }
+            }
+        }
     }
 
     @Test func readOnlyVolumeIsNotWrittenTo() async throws {

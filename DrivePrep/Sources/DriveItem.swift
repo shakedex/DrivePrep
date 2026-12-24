@@ -5,6 +5,8 @@ import PrepKit
 struct Trouble: Equatable {
     var title: String
     var detail: String
+    /// The failed command and everything it said.
+    var log = ""
 
     init(_ title: String) {
         self.title = title
@@ -18,6 +20,7 @@ struct Trouble: Equatable {
             return
         }
         self.title = title
+        log = (error as? PrepError)?.log ?? ""
         // "Error: -69877: Couldn't open device" reads better without the number.
         detail = error.localizedDescription.replacing(#/^Error: -?\d+: /#, with: "")
     }
@@ -68,7 +71,9 @@ final class DriveItem: Identifiable {
     /// Every volume, when there is more than one. Mounted or not, each keeps its own line.
     var volumeLines: [Volume] { drive.mountableVolumes.count > 1 ? drive.mountableVolumes : [] }
     /// Mounted, writable and not protected, so it can be worked on as it is.
-    var isUsable: Bool { !isProtected && isMounted && volume?.writable == true }
+    var isUsable: Bool { !isProtected && isMounted && volume?.writable == true && !isDenied }
+    /// macOS doesn't let the app look inside.
+    var isDenied: Bool { drive.volumes.contains(where: \.isDenied) }
     /// What an interrupted speed test left on it.
     var leftoverBytes: Int64? {
         let sizes = drive.volumes.compactMap(\.leftoverBytes)
@@ -99,7 +104,7 @@ final class DriveItem: Identifiable {
 
     var hasFiles: Bool { usedBytes > 100_000_000 }   // an empty volume still takes a few megabytes
     /// Only when every part of the drive could be looked at.
-    var isEmpty: Bool { !drive.volumes.isEmpty && drive.volumes.allSatisfy { $0.usedBytes != nil } && !hasFiles }
+    var isEmpty: Bool { !drive.volumes.isEmpty && !isDenied && drive.volumes.allSatisfy { $0.usedBytes != nil } && !hasFiles }
     var fullness: Double { min(Double(usedBytes) / Double(max(drive.size, 1)), 1) }
 
     /// Other volumes on the same drive. An erase takes them all.
@@ -150,6 +155,31 @@ final class DriveItem: Identifiable {
         default: break
         }
         stage = .working(step)
+    }
+}
+
+extension DriveItem {
+    /// What went wrong, for sending to someone. Nil when nothing did. No serial number and no IDs.
+    func report(app: String, system: String) -> String? {
+        var what: [String] = []
+        var log = ""
+        if let trouble {
+            what = [trouble.title, trouble.detail]
+            log = trouble.log
+        } else if case .done(_, let warnings) = stage {
+            what = warnings
+        }
+        what.removeAll(where: \.isEmpty)
+        if what.isEmpty { return nil }
+        var text = """
+            DrivePrep \(app), macOS \(system)
+            \(drive.model), \(byteText(drive.size)), \(format.isEmpty ? "no format" : format), \(drive.connection)
+            \(what.joined(separator: "\n"))
+            """
+
+        if !log.isEmpty { text += "\n\n" + log }
+        if let serial = drive.link?.serial, !serial.isEmpty { text = text.replacing(serial, with: "…") }
+        return text.replacing(#/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}/#, with: "…")
     }
 }
 

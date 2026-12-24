@@ -38,6 +38,7 @@ cat > $app/Contents/Info.plist <<EOF
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>© 2026 Shaked Lipszyc</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>DrivePrep needs access to create folders, turn off the file-change log and test speed.</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>SUFeedURL</key><string>$feed</string>
     <key>SUPublicEDKey</key><string>jV5nRIFQ7bjf4EAZ0BQlxbGTLEQF7Uc0xXaUw1ANSFw=</string>
