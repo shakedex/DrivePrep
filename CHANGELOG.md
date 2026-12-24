@@ -1,9 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Errors in plain words
-
 ## 2026.12.0
 
 The first public beta. Try it first on a drive without files you need.
