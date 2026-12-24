@@ -502,6 +502,7 @@ struct RowButton: View {
     var body: some View {
         Button(action: action) { Text(title).foregroundStyle(prominence == .increased ? Color.white : .primary) }
             .controlSize(.small)
+            .foregroundStyle(Color.primary)   // its fill would take the grey of the line it is in
             .accessibilityLabel(spoken)
     }
 }
