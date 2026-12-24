@@ -148,9 +148,10 @@ Source: `art/pictures.html`, with one entry per image in the `pictures` object. 
 - `docs/images/social.png`: GitHub social preview, uploaded by hand in the repository settings
 - `render.py` needs `pip install playwright pillow && playwright install chromium`
 
-## Issues
+## Issues, branches and pull requests
 
-Work through the [milestones](../../milestones) in number order. Issues without a milestone are ideas: don't build them unasked. Don't start an issue with one of these labels without the owner:
-
-- `needs hardware`: needs a test on real drives
-- `decision`: needs an answer from the owner
+- Work through the [milestones](../../milestones) in number order. Issues without a milestone are ideas: don't build them unasked.
+- `needs hardware` needs a test on real drives, and `decision` needs an answer. Don't start either without the owner.
+- One issue per result. Something that belongs to an open issue goes into that issue, not into a new one.
+- Nothing is pushed straight to `main`. Branch from it as `fix/…`, `feat/…`, `ci/…` or `docs/…`, and open a pull request with `Closes #n`.
+- CI (`.github/workflows/ci.yml`) runs the tests and builds the app. Merge with squash, when it is green.
