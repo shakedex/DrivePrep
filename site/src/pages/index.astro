@@ -15,25 +15,18 @@ const still = '(prefers-reduced-motion: reduce)';
 const phone = '(max-width: 700px)';
 
 const full = [1200, 1600, 2320];
-const hero = [
-  { src: shot('ready-dark'), media: `${still} and ${dark}`, widths: full },
-  { src: shot('ready-light'), media: still, widths: full },
-  { src: shot('before-dark'), media: dark, widths: full },
-  { src: shot('before-light'), widths: full },
+// On a phone only the part that matters is shown.
+const both = (name: string, wide: number[], small: number[], when = '') => [
+  { src: shot(`${name}-dark-small`), media: `${when}${dark} and ${phone}`, widths: small },
+  { src: shot(`${name}-dark`), media: `${when}${dark}`, widths: wide },
+  { src: shot(`${name}-light-small`), media: `${when}${phone}`, widths: small },
+  { src: shot(`${name}-light`), media: when ? still : undefined, widths: wide },
 ];
-const sheet = [
-  { src: shot('sheet-dark'), media: dark, widths: [720, 1240] },
-  { src: shot('sheet-light'), widths: [720, 1240] },
-];
-// On a phone only the columns that matter are shown.
-const strip = (name: string, small: number) => [
-  { src: shot(`${name}-dark-small`), media: `${dark} and ${phone}`, widths: [760, small] },
-  { src: shot(`${name}-dark`), media: dark, widths: full },
-  { src: shot(`${name}-light-small`), media: phone, widths: [760, small] },
-  { src: shot(`${name}-light`), widths: full },
-];
-const speed = strip('speed', 1140);
-const protect = strip('protect', 1160);
+// The first picture of the film, or the last one for people who don't want things to move.
+const hero = [...both('ready', full, [880], `${still} and `), ...both('before', full, [880])];
+const sheet = both('sheet', [760, 1460], [760, 1272]);
+const speed = both('speed', full, [760, 1140]);
+const protect = both('protect', full, [760, 1160]);
 
 // What search engines show about the app.
 const about = {
@@ -92,10 +85,10 @@ const about = {
     <figure class="film">
       <div class="window" role="group" aria-label="The DrivePrep window">
         <div class="screen">
-          <Shot first pictures={hero} sizes="(max-width: 700px) 760px, (max-width: 1408px) 92vw, 1280px" alt="Three drives are named PROD_01, PROD_02 and PROD_03, formatted together, and end up marked Ready. A drive called MY_FILES stays protected." />
+          <Shot first pictures={hero} sizes="(max-width: 1408px) 92vw, 1280px" alt="ARCHIVE_4 is mounted and protected. Three other drives are named PROD_01, PROD_02 and PROD_03, formatted together, and end up marked Ready. Then a speed test shows PROD_01 dropping to 240 MB/s." />
         </div>
       </div>
-      <button class="replay" type="button" hidden>Play again</button>
+      <button class="replay" type="button" hidden>Play</button>
     </figure>
   </section>
 
@@ -109,7 +102,7 @@ const about = {
           <li>Spotlight off</li>
           <li>Your folders on every drive</li>
         </ul>
-        <Shot class="sheet" pictures={sheet} sizes="(max-width: 860px) 96vw, (max-width: 1408px) 52vw, 720px" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The button says Erase 3 Drives." />
+        <Shot class="sheet" pictures={sheet} sizes="(max-width: 860px) 96vw, (max-width: 1408px) 52vw, 720px" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The pointer is on Erase 3 Drives." />
       </div>
     </div>
   </section>
@@ -141,7 +134,7 @@ const about = {
         <div class="high"><b>930 MB/s</b><span>the first 46 GB</span></div>
         <div class="low"><b>240 MB/s</b><span>after that</span></div>
       </div>
-      <Shot class="strip" pictures={speed} sizes="(max-width: 1408px) 92vw, 1280px" alt="Three tested drives in the app. PROD_01 writes at 372 MB/s and drops to 240. PROD_02 is on USB 2, in orange, and writes at 38. PROD_03 is on Thunderbolt and writes at 2,140." />
+      <Shot class="strip" pictures={speed} sizes="(max-width: 1408px) 92vw, 1280px" alt="Three drives in the app. PROD_01 writes at 372 MB/s and drops to 240. PROD_02 is on USB 2, in orange, and is writing at 37. PROD_03 is on Thunderbolt and writes at 2,140." />
     </div>
   </section>
 
@@ -149,7 +142,7 @@ const about = {
     <div class="wrap">
       <h2 id="protect-title">Lock what nobody should touch</h2>
       <p class="intro">DrivePrep won’t erase, rename or write to a protected drive.</p>
-      <Shot class="strip" pictures={protect} sizes="(max-width: 1408px) 92vw, 1280px" alt="A drive called MY_FILES in the app, with a lock where the checkbox would be and the word Protected." />
+      <Shot class="strip" pictures={protect} sizes="(max-width: 1408px) 92vw, 1280px" alt="A drive called MY_FILES is selected in the app. It has a lock where the other drives have a checkbox." />
     </div>
   </section>
 

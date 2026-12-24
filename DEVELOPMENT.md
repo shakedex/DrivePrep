@@ -192,8 +192,9 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
   GitHub does not answer or the release has no disk image, the build stops and the page that is online stays.
 - **A new release** updates the page when `website=on` in `release.sh`. It is off until the site is online.
 - **Taking a release back** needs a `bun run deploy` too, or the buttons keep pointing at the deleted file.
-- **Pictures and films** in `site/src/img` are the demo at double resolution, light and dark. Retake them together with the
-  screenshots in `docs/images`.
+- **Pictures and films** in `site/src/img` are the demo at double resolution, light and dark, and phones get their own
+  close-up (`-small`). `before` and `ready` are the film's first and last frames. Retake them together with the screenshots
+  in `docs/images`.
 - **The cables** are drawn to scale: 1 TB at 480 Mb/s and at 10 Gb/s, plug included.
 - **`Shot.astro`** makes each picture in the sizes and formats a visitor's screen needs, so only the largest one is kept here.
 - **The address** is in `astro.config.mjs` and `wrangler.jsonc`.

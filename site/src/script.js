@@ -1,9 +1,10 @@
-import darkFilm from './img/format-dark.mp4';
-import lightFilm from './img/format-light.mp4';
+import dark from './img/film-dark.mp4';
+import darkSmall from './img/film-dark-small.mp4';
+import light from './img/film-light.mp4';
+import lightSmall from './img/film-light-small.mp4';
 
 // The page works without any of this.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dark = matchMedia('(prefers-color-scheme: dark)');
 
 // A disk image is no use on a phone, so offer to pass the page on.
 const send = document.querySelector('.send');
@@ -20,35 +21,24 @@ const whenSeen = (element, share, action) => new IntersectionObserver((entries, 
   action();
 }, { threshold: share }).observe(element);
 
-// The film of the app formatting three drives. It plays once.
-const view = document.querySelector('.window');
-const replay = document.querySelector('.replay');
+// The film of the app at work. It plays once.
+const button = document.querySelector('.replay');
+const inDark = matchMedia('(prefers-color-scheme: dark)');
+const onPhone = matchMedia('(max-width: 700px)');
 const film = document.createElement('video');
 film.muted = true;
 film.playsInline = true;
 film.setAttribute('aria-hidden', 'true');
-const load = () => { film.src = dark.matches ? darkFilm : lightFilm; };
-// On a phone only part of the window fits: first the sheet, then the drives turning Ready.
-const show = x => view.scrollTo({ left: x * view.scrollWidth - view.clientWidth / 2, behavior: still ? 'auto' : 'smooth' });
-// Arrow keys can move it too, where there is something to move.
-const reach = () => { if (view.scrollWidth > view.clientWidth) view.tabIndex = 0; else view.removeAttribute('tabindex'); };
-addEventListener('resize', reach);
-reach();
-let moved;
-const play = () => {
-  moved = false;
-  show(.5);
-  replay.hidden = true;
-  film.currentTime = 0;
-  film.play().catch(() => { replay.textContent = 'Play'; replay.hidden = false; });
-};
-film.addEventListener('playing', () => { if (!film.isConnected) document.querySelector('.screen').append(film); });
-film.addEventListener('timeupdate', () => { if (!moved && film.currentTime > 3.4) { moved = true; show(1); } });
-film.addEventListener('ended', () => { replay.textContent = 'Play again'; replay.hidden = false; });
-replay.addEventListener('click', play);
-dark.addEventListener('change', () => { film.remove(); load(); if (!still) play(); });
+const load = () => { film.src = inDark.matches ? (onPhone.matches ? darkSmall : dark) : (onPhone.matches ? lightSmall : light); };
+const say = word => { button.textContent = word; button.hidden = false; };
+const play = () => film.play().catch(() => say('Play'));
+film.addEventListener('playing', () => { if (!film.isConnected) document.querySelector('.screen').append(film); say('Pause'); });
+film.addEventListener('pause', () => { if (!film.ended) say('Play'); });
+film.addEventListener('ended', () => say('Play again'));
+button.addEventListener('click', () => { if (film.paused) play(); else film.pause(); });
+for (const change of [inDark, onPhone]) change.addEventListener('change', () => { const playing = !film.paused; film.remove(); load(); say('Play'); if (playing) play(); });
 load();
-if (still) { replay.textContent = 'Play'; replay.hidden = false; show(1); } else { show(.5); whenSeen(view, .4, play); }
+if (still) say('Play'); else whenSeen(document.querySelector('.window'), .4, play);
 
 // The two cables.
 const race = document.querySelector('.race');
