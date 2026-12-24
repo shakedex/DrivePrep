@@ -154,7 +154,7 @@ public final class Prepper: Sendable {
         let drive = try await verified(ticked)
         do {
             try await diskutil(["eject", "/dev/" + drive.id])
-        } catch PrepError.commandFailed(let why, _) where why.contains("unmount") {
+        } catch PrepError.commandFailed(_, let log) where log.contains("unmount") {
             throw PrepError.inUse   // an open file or app is holding on to the drive
         }
     }

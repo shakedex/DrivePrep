@@ -2,14 +2,16 @@
 
 What changed for the people who use DrivePrep. The top section becomes the release notes.
 
-## Unreleased
+## 2026.12.0
+
+The first public beta. Try it first on a drive without files you need.
 
 - Formats external drives to exFAT, APFS or Mac OS Extended, several at once, and names them in sequence
-- Formats to NTFS on Macs with Paragon's NTFS driver
+- Formats to NTFS on Macs with Paragon's NTFS driver (experimental)
 - Turns off Spotlight, creates your folders, and checks every drive before it says Ready
 - Measures write and read speed, and shows when a drive slows down
 - Protects drives that must never be touched
-- Says why something failed right under it, says when macOS denies access to a drive, and gives you the full error to copy when something fails
+- Says why something failed, and gives you the full error to copy
 - Lists past jobs, speeds and errors in the Activity window, and exports them as a spreadsheet
 - Has every action in the menu bar, and VoiceOver reads each drive as one line
 - Has an icon for the light, dark, clear and tinted styles of macOS 26

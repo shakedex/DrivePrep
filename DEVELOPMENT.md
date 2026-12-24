@@ -1,6 +1,6 @@
 # DrivePrep development
 
-Reference for developers and coding agents. Read [CLAUDE.md](CLAUDE.md) first: it has the safety and interface rules, and they override everything here.
+How DrivePrep is built. The safety and interface rules are in [CLAUDE.md](CLAUDE.md), and they come first.
 
 ## Commands
 
@@ -11,12 +11,12 @@ Requires macOS 26+, Apple silicon and Xcode. The only third-party package is Spa
 | `./test.sh` | Runs `swift test`. Fake disks only |
 | `./scripts/build-app.sh` | Release build to `dist/DrivePrep.app`, version 0.0.0, signed ad hoc. Does not launch it |
 | `./scripts/release.sh` | Rehearses a release: signed, notarized disk image and update feed in `dist/release` |
-| `./scripts/release.sh --publish` | The same, then creates the GitHub release. Owner only |
+| `./scripts/release.sh --publish` | The same, then creates the GitHub release |
 | `./scripts/test-update.sh` | A demo copy updates itself from a feed on this Mac, and refuses a changed feed |
 | `open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app` | Launches with `DemoBackend`. Touches no drive, saves no settings |
 | `./art/render.py` | Redraws the images in `docs/images` that are not screenshots |
 
-Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil` or `mdutil` against a real drive.
+During development, launch the app only with `DRIVEPREP_DEMO=1`, and never run `diskutil` or `mdutil` against a real drive.
 
 ## Targets
 
@@ -155,13 +155,13 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 
 ## Releases
 
-Releases are made on the owner's Mac, never in CI. CI has no certificate and no key.
+Releases are signed on the maintainer's Mac, never in CI. CI has no certificate and no key.
 
 **Version:** CalVer, `YEAR.MONTH.N`, without leading zeros: `2026.12.0`, then `2026.12.1`, and January starts at `2027.1.0`. The top heading of `CHANGELOG.md` sets it, and it is both the version and the build number. The tag is `v` plus the version.
 
 1. Each pull request that users notice adds a line under **Unreleased** in `CHANGELOG.md`.
 2. `./scripts/release.sh` rehearses. It builds the commit you are on and prints the version it would get.
-3. Run the hardware test on that disk image.
+3. Test that disk image.
 4. Open a pull request that renames **Unreleased** to the version, and merge it when CI is green.
 5. On an up-to-date `main`: `./scripts/release.sh --publish`. It stops if `main` differs from GitHub, CI is not green, the version exists, or the repository is private.
 6. The next change starts a new **Unreleased** section.
@@ -179,17 +179,14 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 ## Images and icon
 
 - `DrivePrep/Resources/AppIcon.icon`: the app icon. Edit it in Icon Composer, and check the cable tick in all six styles and at 16 px. `build-app.sh` compiles it. The drive covers the plug's metal tip: the plug is fully inserted.
-- `window-*.png` and `format-*.png` in `docs/images`: screenshots of the demo, light and dark. Take them again when `DriveTable`, `MainView` or `FormatSheet` changes: `screencapture -x -l<window id>` keeps the shadow. Use a Retina screen if you have one.
+- `window-*.png` and `format-*.png` in `docs/images`: screenshots of the demo, light and dark. Retake them when `DriveTable`, `MainView` or `FormatSheet` changes: `screencapture -x -l<window id>` keeps the shadow.
 - `art/pictures.html`: every other image, one entry each in the `pictures` object. `banner` and `social` use the icon's drive and cable. Preview one with `pictures.html?picture=cable&theme=dark`.
 - Brand colours: cable `#ff5b1a`, drive `#4b515b` to `#1c1f25`, background `#f4f6f8` to `#c9d0d8`. Font: Archivo.
 - `docs/images/social.png`: GitHub social preview, uploaded by hand in the repository settings
 - `render.py` needs `pip install playwright && playwright install chromium`
 
-## Issues, branches and pull requests
+## Contributing
 
-- Work through the [milestones](../../milestones) in number order. Issues without a milestone are ideas: don't build them unasked.
-- `needs hardware` needs a test on real drives, and `decision` needs an answer. Don't start either without the owner.
-- One issue per result. Something that belongs to an open issue goes into that issue, not into a new one.
-- Nothing is pushed straight to `main`. Branch from it as `fix/…`, `feat/…`, `ci/…` or `docs/…`, and open a pull request with `Closes #n`.
+- Changes reach `main` through pull requests from `fix/…`, `feat/…`, `ci/…` or `docs/…` branches.
 - CI (`.github/workflows/ci.yml`) runs the tests and builds the app. Merge with squash, when it is green.
 - A change that users notice adds a line to `CHANGELOG.md`.
