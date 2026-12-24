@@ -24,9 +24,9 @@ struct MainView: View {
         .navigationTitle(list.isDemo ? "DrivePrep Demo" : "DrivePrep")
         .navigationSubtitle(subtitle)
         .toolbar { tools }
-        // Back from System Settings, perhaps with access.
+        // Files may have been copied, or access allowed.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if list.drives.contains(where: \.isDenied) { list.lookSoon() }
+            list.lookSoon()
         }
         .sheet(isPresented: $list.isFormatting) { FormatSheet(list: list, items: list.free) }
     }

@@ -6,6 +6,8 @@ struct FormatSheet: View {
     @Bindable var list: DriveList
     @State private var items: [DriveItem]
     @State private var names: [DriveItem.ID: String]
+    /// The drives were read again since this opened, so the amounts are from now.
+    @State private var isFresh = false
     @Environment(\.dismiss) private var dismiss
 
     init(list: DriveList, items: [DriveItem]) {
@@ -64,33 +66,40 @@ struct FormatSheet: View {
                     for item in here { list.erase(item, name: names[item.id] ?? "") }
                     dismiss()
                 } label: {
-                    Label(here.count == 1 ? "Erase \(here[0].title)" : "Erase \(here.count) Drives", systemImage: "eraser.fill")
+                    Label(here.count == 1 ? "Erase \(here[0].eraseTitle)" : "Erase \(here.count) Drives", systemImage: "eraser.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.red)
-                .disabled(here.isEmpty || here.contains { problem(for: $0) != nil })
+                .disabled(!isFresh || here.isEmpty || here.contains { problem(for: $0) != nil })
             }
             .controlSize(.large)
         }
         .padding(24)
         .frame(width: 620)
+        .task {
+            await list.look()
+            isFresh = true
+        }
         .onChange(of: here.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
     }
 
     private func row(_ item: DriveItem) -> some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(([item.volumeName] + item.otherVolumes).filter { !$0.isEmpty }.joined(separator: ", "))
+                let volumes = ([item.volumeName] + item.otherVolumes).filter { !$0.isEmpty }.joined(separator: ", ")
+                Text(volumes.isEmpty ? "No name" : volumes)
                     .fontWeight(.semibold)
-                Text("\(item.drive.model), \(byteText(item.drive.size))").font(.callout).foregroundStyle(.secondary)
+                    .foregroundStyle(volumes.isEmpty ? .secondary : .primary)
+                Text("\(item.modelWords), \(byteText(item.drive.size))").font(.callout).foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(contents(of: item))
-                .fontWeight(item.isEmpty ? .regular : .semibold)
-                .foregroundStyle(item.isEmpty || item.drive.volumes.isEmpty ? Color.secondary : .red)
+                .fontWeight(item.isEmpty || holdsNoVolumes(item) ? .regular : .semibold)
+                .foregroundStyle(item.isEmpty || holdsNoVolumes(item) ? Color.secondary : .red)
                 .monospacedDigit()
+                .multilineTextAlignment(.trailing)
                 .frame(width: 92, alignment: .trailing)
             Image(systemName: "arrow.right").foregroundStyle(.secondary).accessibilityHidden(true)
 
@@ -108,11 +117,12 @@ struct FormatSheet: View {
     }
 
     private func contents(of item: DriveItem) -> String {
-        if item.hasFiles { return byteText(item.usedBytes) }
+        if item.hasFiles { return byteText(item.usedBytes) + (item.hasUnread ? "\n+ unread" : "") }
         if item.isEmpty { return "Empty" }
-        if item.drive.volumes.isEmpty { return "Blank" }
-        return item.isMounted ? "Unreadable" : "Not mounted"
+        return holdsNoVolumes(item) ? "No volumes" : "Unread"
     }
+
+    private func holdsNoVolumes(_ item: DriveItem) -> Bool { item.drive.volumes.isEmpty && item.drive.isFullyRead }
 
     private func problem(for item: DriveItem) -> String? {
         let name = (names[item.id] ?? "").trimmingCharacters(in: .whitespaces)

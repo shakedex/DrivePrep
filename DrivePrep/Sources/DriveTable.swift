@@ -210,9 +210,9 @@ struct NameCell: View {
                 if item.volumeLines.isEmpty {
                     EditableName(name: item.name, canRename: item.isUsable && !item.isWorking, rename: rename)
                         .font(.system(size: 16, weight: .semibold))
-                    detail(item.drive.model)
+                    detail(item.modelWords)
                 } else {
-                    Text(item.drive.model).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                    Text(item.modelWords).font(.system(size: 16, weight: .semibold)).lineLimit(1)
                     detail("\(item.volumeLines.count) volumes")
                 }
             }
@@ -311,10 +311,9 @@ struct VolumeLine: View {
 
     private var used: String {
         let size = byteText(volume.size)
-        guard isMounted else { return size }
-        guard let bytes = volume.usedBytes else { return "Unreadable, \(size)" }
+        guard let bytes = volume.usedBytes else { return "Unread, \(size)" }
         if bytes > 100_000_000 { return "\(byteText(bytes)) of \(size)" }
-        return volume.isDenied ? "Unreadable, \(size)" : "Empty, \(size)"
+        return volume.isDenied ? "Unread, \(size)" : "Empty, \(size)"
     }
 
     @ViewBuilder private var status: some View {

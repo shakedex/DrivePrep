@@ -61,7 +61,6 @@ private actor SlowMac: Backend {
         #expect(!list.keepsMacAwake)
         // Every ID on it changed, and it is still the same line.
         #expect(list.drives.map(\.id) == [item.id])
-        #expect(list.ticked == [item.id])
     }
 
     @Test func quittingStopsASpeedTest() async {

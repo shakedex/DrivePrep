@@ -45,12 +45,12 @@ import Testing
         let list = await setUp()
         #expect(list.drives.map(\.spoken) == [
             "Untitled, SanDisk Extreme 55AE, Empty, 2 TB, USB 3.2, 10 Gb/s",
-            "PROD_A, Samsung PSSD T7 Shield, 812 GB of 4 TB, USB 2, 480 Mb/s",
+            "PROD_A, Samsung PSSD T7 Shield …417P, 812 GB of 4 TB, USB 2, 480 Mb/s",
             "MASTER_B, LaCie Rugged SSD Pro, 20 GB of 1 TB, Thunderbolt, 20 GB test file",
-            "No name, Crucial X9 Pro, 2 TB, USB 3.2, 10 Gb/s",
+            "No name, Crucial X9 Pro, No volumes, 2 TB, USB 3.2, 10 Gb/s",
             "SHUTTLE, G-DRIVE SSD, 640 GB of 2 TB, USB 3, 5 Gb/s",
-            "ARCHIVE_4, Samsung Portable SSD T9, 4 TB, USB 3.2, 20 Gb/s, Not mounted",
-            "MY_FILES, Samsung PSSD T7 Shield, 2.7 TB of 4 TB, USB 3.2, 10 Gb/s, Protected",
+            "ARCHIVE_4, Samsung Portable SSD T9, Unread, 4 TB, USB 3.2, 20 Gb/s, Not mounted",
+            "MY_FILES, Samsung PSSD T7 Shield …093K, 2.7 TB of 4 TB, USB 3.2, 10 Gb/s, Protected",
         ])
     }
 }

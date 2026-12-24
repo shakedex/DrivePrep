@@ -10,4 +10,6 @@ What changed for the people who use DrivePrep. The top section becomes the relea
 - Protects drives that must never be touched
 - Says when macOS denies access to a drive, and gives you the full error to copy when something fails
 - Has every action in the menu bar, and VoiceOver reads each drive as one line
+- Keeps the amount of data on each drive up to date while files are copied, and refuses to erase a drive that filled up since you looked
+- Tells two identical drives apart by the end of their serial number
 - Checks for updates once a day, and asks before installing one

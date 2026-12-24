@@ -81,30 +81,22 @@ final class DriveItem: Identifiable {
     }
     var name: String { draft ?? volumeName }
     var title: String { name.isEmpty ? drive.model : name }
+    /// An erase takes the whole drive, so one volume's name would say too little.
+    var eraseTitle: String { volumeLines.isEmpty ? title : drive.model }
+    /// The end of the serial number, while another drive of the same model and size is connected.
+    var mark: String?
+    var modelWords: String { mark.map { "\(drive.model) …\($0)" } ?? drive.model }
 
     var format: String {
         volume?.format ?? ""
     }
 
-    /// Everything on the drive that can be seen. APFS volumes that share a container each report the whole container.
-    var usedBytes: Int64 {
-        var total: Int64 = 0
-        var containers: [String: Int64] = [:]
-        for volume in drive.volumes {
-            let used = volume.usedBytes ?? 0
-            if volume.filesystem.lowercased().hasPrefix("apfs"), let end = volume.id.lastIndex(of: "s") {
-                let container = String(volume.id[..<end])
-                containers[container] = max(containers[container] ?? 0, used)
-            } else {
-                total += used
-            }
-        }
-        return total + containers.values.reduce(0, +)
-    }
-
-    var hasFiles: Bool { usedBytes > 100_000_000 }   // an empty volume still takes a few megabytes
+    var usedBytes: Int64 { drive.usedBytes }
+    var hasFiles: Bool { usedBytes > Drive.emptyLimit }
+    /// Some of it gave no answer or isn't mounted, so there may be more on it.
+    var hasUnread: Bool { !drive.isFullyRead || drive.volumes.contains { $0.usedBytes == nil } }
     /// Only when every part of the drive could be looked at.
-    var isEmpty: Bool { !drive.volumes.isEmpty && !isDenied && drive.volumes.allSatisfy { $0.usedBytes != nil } && !hasFiles }
+    var isEmpty: Bool { !drive.volumes.isEmpty && !isDenied && !hasUnread && !hasFiles }
     var fullness: Double { min(Double(usedBytes) / Double(max(drive.size, 1)), 1) }
 
     /// Other volumes on the same drive. An erase takes them all.
@@ -162,9 +154,10 @@ extension DriveItem {
     /// Never "Empty" unless all of the drive was seen.
     var usedWords: String {
         let size = byteText(drive.size)
-        if hasFiles { return "\(byteText(usedBytes)) of \(size)" }
+        // With several volumes, each unread one says so on its own line.
+        if hasFiles { return hasUnread && volumeLines.isEmpty ? "\(byteText(usedBytes)) + unread" : "\(byteText(usedBytes)) of \(size)" }
         if isEmpty { return "Empty, \(size)" }
-        return isMounted ? "Unreadable, \(size)" : size
+        return drive.volumes.isEmpty && drive.isFullyRead ? "No volumes, \(size)" : "Unread, \(size)"
     }
 
     /// The Status column in words.
@@ -183,7 +176,7 @@ extension DriveItem {
 
     /// The row as VoiceOver reads it.
     var spoken: String {
-        [name.isEmpty ? "No name" : name, drive.model, usedWords, drive.connection, statusWords]
+        [name.isEmpty ? "No name" : name, modelWords, usedWords, drive.connection, statusWords]
             .compactMap(\.self).joined(separator: ", ")
     }
 
