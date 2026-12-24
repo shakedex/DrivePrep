@@ -1,6 +1,6 @@
 # DrivePrep
 
-A macOS app for DITs, sold as a product. It pre-clears external drives before camera footage is offloaded: format,
+A free macOS app for DITs. It pre-clears external drives before camera footage is offloaded: format,
 Spotlight off, folders, rename, speed test, mount and eject. Nothing beyond that unless asked.
 
 How the code is laid out, built and tested is in `DEVELOPMENT.md`. `README.md` is for the people who use the app.

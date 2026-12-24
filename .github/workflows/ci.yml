@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A release needs a green run of its commit, so runs on main are never cancelled.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build
+    # Hosted runners have no drives, no certificates and no secrets. Releases are made on the owner's Mac.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: ./test.sh
+      - run: ./scripts/build-app.sh
+      - run: codesign --verify --strict dist/DrivePrep.app
