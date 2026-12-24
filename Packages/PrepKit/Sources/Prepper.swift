@@ -62,6 +62,7 @@ public final class Prepper: Sendable {
         // 2. Erase, or rename, or leave alone.
         var volume: Volume
         if let format = options.format {
+            guard await reader.formats().contains(format) else { throw PrepError.cannotCreate(format) }
             progress(.erasing)
             try await diskutil(["eraseDisk", format.diskutilName, name, "GPT", "/dev/" + drive.id])
             erased.set()

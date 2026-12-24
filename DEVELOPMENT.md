@@ -74,7 +74,8 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
    - the list can't be read: `protectedListUnreadable`
    - a volume is mounted at `/` or under `/System`: `refused`
    Then `prepare` throws `moreThanShown` if the drive holds over 100 MB more than the amount the person saw.
-3. `diskutil eraseDisk <ExFAT|APFS|JHFS+> <name> GPT /dev/<id>`
+   It throws `cannotCreate` if `diskutil listFilesystems` doesn't have the format. NTFS (`UFSD_NTFS`) is there only with Paragon's driver.
+3. `diskutil eraseDisk <ExFAT|APFS|JHFS+|UFSD_NTFS> <name> GPT /dev/<id>`
 4. Wait for a mounted volume: up to 15 reads, 1 s apart. Throws `driveChanged` if the hardware differs.
 5. If Spotlight is to be off: `mdutil -i off -d <mount>`, checked with `mdutil -s`, up to 3 attempts. Then create `<mount>/.fseventsd/no_log`.
 6. If folders are on: `FolderTree.create`. Paths outside the volume throw.

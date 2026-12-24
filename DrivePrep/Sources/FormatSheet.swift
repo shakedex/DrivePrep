@@ -48,7 +48,7 @@ struct FormatSheet: View {
 
             HStack(spacing: 24) {
                 Picker(selection: $list.recipe.format) {
-                    ForEach(DiskFormat.allCases) { Text($0.label).tag($0) }
+                    ForEach(formats) { Text($0.label).tag($0) }
                 } label: {
                     Label("Format", systemImage: "internaldrive")
                 }
@@ -77,6 +77,7 @@ struct FormatSheet: View {
         .padding(24)
         .frame(width: 620)
         .task {
+            await list.findFormats()
             await list.look()
             isFresh = true
         }
@@ -123,6 +124,9 @@ struct FormatSheet: View {
         if item.isEmpty { return "Empty" }
         return holdsNoVolumes(item) ? "No volumes" : "Unread"
     }
+
+    /// Until the Mac has answered, the remembered format stays in the menu.
+    private var formats: [DiskFormat] { DiskFormat.allCases.filter { list.formats.contains($0) || !isFresh && $0 == list.recipe.format } }
 
     private func holdsNoVolumes(_ item: DriveItem) -> Bool { item.drive.volumes.isEmpty && item.drive.isFullyRead }
 

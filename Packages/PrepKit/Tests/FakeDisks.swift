@@ -13,6 +13,8 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
     var mountWorks = true
     var spotlight = "Indexing enabled."
     var mdutilWorks = true
+    var hasParagon = false
+    var listsFormats = true
     /// What the drive turns out to hold after an erase, whatever was ordered.
     var afterErase: [String: Any] = [:]
     var partitionAfterErase: [String: Any]?
@@ -51,6 +53,10 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
                 return CommandOutput(status: 0, stdout: Data(spotlight.utf8))
             }
             switch arguments.first {
+            case "listFilesystems":
+                let names = ["APFS", "ExFAT", "Journaled HFS+"] + (hasParagon ? ["UFSD_NTFS"] : [])
+                let data = try! PropertyListSerialization.data(fromPropertyList: names.map { ["Personality": $0] }, format: .xml, options: 0)
+                return CommandOutput(status: listsFormats ? 0 : 1, stdout: listsFormats ? data : Data())
             case "list":
                 if arguments.contains("external") { return plist(["WholeDisks": external]) }
                 return plist(["AllDisksAndPartitions": listing])
