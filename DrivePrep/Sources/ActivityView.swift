@@ -25,7 +25,7 @@ struct ActivityView: View {
         .toolbar {
             Button("Export", systemImage: "square.and.arrow.up") { isExporting = true }
                 .labelStyle(.titleAndIcon)
-                .help("Saves the jobs shown here as a spreadsheet")
+                .help("Save as a spreadsheet")
                 .disabled(shown.isEmpty)
         }
         .fileExporter(isPresented: $isExporting, item: ActivityTable(entries: shown),

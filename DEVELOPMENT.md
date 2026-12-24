@@ -60,8 +60,8 @@ During development, launch the app only with `DRIVEPREP_DEMO=1`, and never run `
 | New action on a drive | `Prepper` (call `verified` first), `Backend`, both backends, `DriveList` (call `record` when it ends), `MainView`, `DriveCommands` | `PrepperTests`, a protected-drive case in `ProtectedDrivesTests` |
 | New disk format | `DiskFormat` in `Models.swift`, `VolumeName.problem` | `PrepperTests` |
 | New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, the screenshots |
-| New check after an action | `Prepper.problems` | Status table in `README.md` |
-| New error | `PrepError` and its `errorDescription`. `log` carries a failed command into Copy Details | Status table in `README.md` |
+| New check after an action | `Prepper.problems` | *If something goes wrong* in `README.md` |
+| New error | `PrepError` and its `errorDescription`. `log` carries a failed command into Copy Details | *If something goes wrong* in `README.md` |
 | Speed test sizes | `DriveList.testSizes` | `README.md` |
 
 ## Format sequence

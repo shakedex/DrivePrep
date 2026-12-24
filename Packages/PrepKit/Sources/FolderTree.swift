@@ -31,7 +31,7 @@ public enum FolderTree {
         for path in paths {
             let url = root.appendingPathComponent(path, isDirectory: true).standardizedFileURL
             guard url.path.hasPrefix(base.hasSuffix("/") ? base : base + "/") else {
-                throw PrepError.refused("folder outside the drive")
+                throw PrepError.refused("A folder is outside the drive")
             }
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
@@ -70,7 +70,7 @@ public final class TemplateStore {
     }
 
     public func save(_ templates: [FolderTemplate]) throws {
-        if unreadable { throw PrepError.refused("the templates file could not be read, so it is left untouched") }
+        if unreadable { throw PrepError.refused("Can’t read your saved folders") }
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

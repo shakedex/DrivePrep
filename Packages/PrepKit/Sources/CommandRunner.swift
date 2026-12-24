@@ -49,7 +49,7 @@ public struct LiveCommandRunner: CommandRunner {
                 process.standardOutput = out
                 process.standardError = err
                 do { try process.run() } catch {
-                    continuation.resume(throwing: PrepError.commandFailed("Could not run \(tool)"))
+                    continuation.resume(throwing: PrepError.commandFailed("macOS didn’t start the job"))
                     return
                 }
                 // Drain both pipes at once so neither can fill up and stall the tool.

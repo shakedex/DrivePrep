@@ -234,20 +234,20 @@ public enum PrepError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .refused(let why): "Refused: \(why)"
-        case .driveChanged: "Drive changed since it was ticked"
+        case .refused(let why): why
+        case .driveChanged: "Not the drive you selected"
         case .badName(let why): why
-        case .notMounted: "No mounted volume"
-        case .noAccess: "macOS doesn’t let DrivePrep use this volume"
+        case .notMounted: "Not mounted"
+        case .noAccess: "macOS is blocking access"
         case .moreThanShown: "New files on it"
-        case .readOnly: "Volume is read-only"
-        case .notEnoughSpace: "Not enough free space for the speed test"
+        case .readOnly: "The drive is read-only"
+        case .notEnoughSpace: "Not enough free space"
         case .inUse: "Still in use"
         case .protected: "This drive is protected"
-        case .protectedListUnreadable: "The list of protected drives can’t be read"
-        case .cannotIdentify: "It has no serial number and no volume to recognise it by"
+        case .protectedListUnreadable: "Can’t read the protected list"
+        case .cannotIdentify: "Format it first"   // that gives it the IDs a lock needs
         case .notFullyRead: "Part of it can’t be read"
-        case .cannotCreate(let format): "This Mac can’t create \(format.label)"
+        case .cannotCreate(let format): "This Mac can’t format to \(format.label)"
         case .notFinished(let why, _): why
         case .commandFailed(let why, _): why
         }

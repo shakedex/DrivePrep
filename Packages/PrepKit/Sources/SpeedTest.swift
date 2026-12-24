@@ -35,7 +35,7 @@ public enum SpeedTest {
     /// Deletes that one file and nothing else.
     static func removeLeftover(in mount: String) throws {
         guard leftover(in: mount) != nil else { return }
-        guard unlink(leftoverPath(in: mount)) == 0 else { throw failure("Could not remove the test file") }
+        guard unlink(leftoverPath(in: mount)) == 0 else { throw failure("Couldn’t remove the test file") }
     }
 
     static func runBlocking(in directory: URL, bytes: Int64, blockSize: Int, cancelled: Flag,
@@ -63,7 +63,7 @@ public enum SpeedTest {
 
         // Write.
         let writeFD = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
-        guard writeFD >= 0 else { throw failure("Could not create the test file") }
+        guard writeFD >= 0 else { throw failure("Couldn’t write to the drive") }
         _ = fcntl(writeFD, F_NOCACHE, 1)
         let writeStart = DispatchTime.now()
         var done: Int64 = 0
@@ -78,7 +78,7 @@ public enum SpeedTest {
             var offset = 0
             while offset < count {
                 let n = write(writeFD, buffer + offset, count - offset)
-                if n <= 0 { close(writeFD); throw failure("Write failed") }
+                if n <= 0 { close(writeFD); throw failure("Couldn’t write to the drive") }
                 offset += n
             }
             done += Int64(count)
@@ -99,7 +99,7 @@ public enum SpeedTest {
 
         // Read back.
         let readFD = open(path, O_RDONLY)
-        guard readFD >= 0 else { throw failure("Could not reopen the test file") }
+        guard readFD >= 0 else { throw failure("Couldn’t read from the drive") }
         defer { close(readFD) }
         _ = fcntl(readFD, F_NOCACHE, 1)
         let readStart = DispatchTime.now()
@@ -107,7 +107,7 @@ public enum SpeedTest {
         while done < bytes {
             if cancelled.isSet { throw CancellationError() }
             let n = read(readFD, buffer, blockSize)
-            if n < 0 { throw failure("Read failed") }
+            if n < 0 { throw failure("Couldn’t read from the drive") }
             if n == 0 { break }
             done += Int64(n)
             report(.read, done)

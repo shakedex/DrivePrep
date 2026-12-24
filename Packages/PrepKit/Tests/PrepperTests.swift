@@ -60,7 +60,7 @@ import Testing
     @Test func refusesAnInternalDisk() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.info["disk11"]?["Internal"] = true
-        await #expect(throws: PrepError.refused("internal disk")) {
+        await #expect(throws: PrepError.refused("An internal drive")) {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
         }
         #expect(disks.changes.isEmpty)
@@ -147,7 +147,7 @@ import Testing
         let (disks, prepper, drive) = try await setUp()
         disks.eraseStatus = 1
         let log = "diskutil eraseDisk ExFAT X GPT /dev/disk11\nExit 1\nError: -69877: Couldn't open device"
-        await #expect(throws: PrepError.commandFailed("Error: -69877: Couldn't open device", log: log)) {
+        await #expect(throws: PrepError.commandFailed("Couldn't open device", log: log)) {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true, folders: ["A"])) { _ in }
         }
         #expect(!disks.changes.contains { $0.hasPrefix("mdutil") })
@@ -160,7 +160,7 @@ import Testing
         do {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true)) { _ in }
             Issue.record("It should have failed")
-        } catch { #expect(error as? PrepError == .notFinished("Volume is read-only")) }
+        } catch { #expect(error as? PrepError == .notFinished("The drive is read-only")) }
         #expect(PrepError.notFinished("a", log: "b").log == "b")
     }
 
@@ -261,7 +261,7 @@ import Testing
     @Test func aDriveSwappedDuringTheEraseIsNotWrittenTo() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.driveAfterErase = ["Size": 2_000_398_934_016]
-        await #expect(throws: PrepError.notFinished("Drive changed since it was ticked")) {
+        await #expect(throws: PrepError.notFinished("Not the drive you selected")) {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X", tune: true, folders: ["A"])) { _ in }
         }
         #expect(!disks.changes.contains { $0.hasPrefix("mdutil") })
@@ -271,7 +271,7 @@ import Testing
     @Test func aDriveThatDoesNotComeBackAfterAnEraseIsNotFinished() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.afterErase = ["MountPoint": ""]
-        await #expect(throws: PrepError.notFinished("No mounted volume")) {
+        await #expect(throws: PrepError.notFinished("Not mounted")) {
             _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
         }
     }

@@ -27,7 +27,7 @@ struct FormatSheet: View {
                 Spacer()
                 if here.count > 1 {
                     Button("Number", systemImage: "number") { number() }
-                        .help("Number them all from the first name")
+                        .help("Number the rest like the first")
                         .disabled(here.first.map { (names[$0.id] ?? "").isEmpty } ?? true)
                 }
             }
@@ -166,7 +166,7 @@ struct FolderList: View {
             if list.foldersCannotBeSaved {
                 Label("Won’t be saved", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color.warning)
-                    .help("The saved folders file can’t be read, so it is left alone")
+                    .help("Can’t read your saved folders")
             }
         }
         // Opening it would otherwise put the cursor in the first name, where a stray key replaces it.

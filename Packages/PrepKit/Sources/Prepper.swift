@@ -23,7 +23,7 @@ public final class Prepper: Sendable {
         guard let wanted = options.name else {
             guard options.format != nil else { return current }
             if let why = VolumeName.problem(current, format: options.format) {
-                throw PrepError.badName("Current name cannot be kept: \(why)")
+                throw PrepError.badName(why)
             }
             return current
         }
@@ -187,7 +187,7 @@ public final class Prepper: Sendable {
         if list.covers(drive) { throw PrepError.protected }
         for volume in drive.volumes {
             if let mount = volume.mountPoint, mount == "/" || mount.hasPrefix("/System") {
-                throw PrepError.refused("holds a system volume")
+                throw PrepError.refused("macOS is on this drive")
             }
         }
         return drive
@@ -200,7 +200,9 @@ public final class Prepper: Sendable {
         guard output.status == 0 else {
             let message = (output.stderr + "\n" + output.text)
                 .split(separator: "\n").map(String.init).last { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            throw PrepError.commandFailed(message ?? "diskutil failed", log: output.log(DriveReader.diskutil, arguments))
+            // "Error: -69877: Couldn't open device": the number is for Copy Details, the words are for people.
+            let words = message?.replacing(#/^\s*Error: (-?\d+: )?/#, with: "")
+            throw PrepError.commandFailed(words ?? "macOS gave no reason", log: output.log(DriveReader.diskutil, arguments))
         }
     }
 
@@ -240,7 +242,7 @@ public final class Prepper: Sendable {
         }
         if options.tune {
             if volume.spotlightOff != true { problems.append("Spotlight is still on") }
-            if volume.fileLogOff != true { problems.append("File-event log is still on") }
+            if volume.fileLogOff != true { problems.append("Spotlight Off didn’t finish") }
         }
         let missing = options.folders.filter { path in
             var isFolder: ObjCBool = false
@@ -270,7 +272,7 @@ public final class Prepper: Sendable {
                 try Data().write(to: marker)
             }
         } catch {
-            warnings.append("File-event log is still on")
+            warnings.append("Spotlight Off didn’t finish")
         }
         return warnings
     }
