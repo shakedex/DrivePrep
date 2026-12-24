@@ -87,14 +87,6 @@ struct DriveTable: View {
     }
 }
 
-private extension DriveItem {
-    var report: String? {
-        let system = ProcessInfo.processInfo.operatingSystemVersion
-        return report(app: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0",
-                      system: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)")
-    }
-}
-
 struct DriveRow: View {
     @Bindable var list: DriveList
     let item: DriveItem
@@ -123,10 +115,7 @@ struct DriveRow: View {
         .contentShape(.rect)
         .contextMenu {
             if let report = item.report {
-                Button("Copy Details", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(report, forType: .string)
-                }
+                Button("Copy Details", systemImage: "doc.on.doc") { copy(report) }
             }
         }
         .overlay(alignment: .bottom) {

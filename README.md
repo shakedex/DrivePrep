@@ -101,7 +101,9 @@ After a format, rename, Spotlight or folder action, DrivePrep reads the drive ag
 
 If macOS asks to let DrivePrep access files on a removable volume, click **Allow**. DrivePrep needs this to create folders, turn off the file-change log and test speed.
 
-**To report a problem,** right-click the drive, choose **Copy Details** and paste the text into your message. It has the drive model, the error and the versions of DrivePrep and macOS, and no serial number.
+**To see past jobs and errors,** open **Window > Activity**. It lists what DrivePrep did to each drive and how it ended, with speeds. Click a failed job to see its full error. **Export** saves the list as a spreadsheet. The list stays on this Mac.
+
+**To report a problem,** select the drive and choose **Drive > Copy Details**, or copy it from Activity, and paste the text into your message. It has the drive model, the error and the versions of DrivePrep and macOS, and no serial number.
 
 ---
 

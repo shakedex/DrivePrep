@@ -44,6 +44,8 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | `DriveItem.swift` | State of one row: `stage`, `trouble`, `speed`, `trace`, busy flags. Also `SpeedTrace` |
 | `Backend.swift` | `Backend` protocol, `LiveBackend`, `DemoBackend` |
 | `MainView.swift` | Window, toolbar, Folders popover |
+| `Activity.swift` | `Activity` (one finished job), `ActivityLog` (adds lines to its file, never rewrites it), the CSV export |
+| `ActivityView.swift` | The Activity window |
 | `DriveCommands.swift` | Menu bar: the Drive menu, Check for Updates, Help |
 | `DriveTable.swift` | Header, rows, one view per column, colours |
 | `FormatSheet.swift` | Format sheet, Erase button, folder editor |
@@ -55,7 +57,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 
 | Change | Edit | Also update |
 | --- | --- | --- |
-| New action on a drive | `Prepper` (call `verified` first), `Backend`, both backends, `DriveList`, `MainView`, `DriveCommands` | `PrepperTests`, a protected-drive case in `ProtectedDrivesTests` |
+| New action on a drive | `Prepper` (call `verified` first), `Backend`, both backends, `DriveList` (call `record` when it ends), `MainView`, `DriveCommands` | `PrepperTests`, a protected-drive case in `ProtectedDrivesTests` |
 | New disk format | `DiskFormat` in `Models.swift`, `VolumeName.problem` | `PrepperTests` |
 | New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, the screenshots |
 | New check after an action | `Prepper.problems` | Status table in `README.md` |
@@ -109,6 +111,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | --- | --- | --- |
 | `~/Library/Application Support/DrivePrep/protected-drives.json` | `[ProtectedDrive]` | All drives locked, file never overwritten |
 | `~/Library/Application Support/DrivePrep/folder-templates.json` | `[FolderTemplate]` | Folder changes not saved, file never overwritten |
+| `~/Library/Application Support/DrivePrep/activity.jsonl` | One `Activity` per line, with serial numbers | Unreadable lines are left out of the window and stay in the file |
 | `UserDefaults`, key `recipe` | `Recipe` as JSON | Defaults: exFAT, Spotlight off, no folders |
 
 ## Fixed values
@@ -129,6 +132,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
 | `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
 | `EraseSafetyTests` | Amounts that stay true while files are copied, unread parts, twin drives, and what the Erase button names |
+| `ActivityTests` | What is noted for each job, the file after damage, search and export |
 | `MenuTests` | Which drives the menu bar works on, what VoiceOver reads for each row, and the contrast of the colours |
 | `ReportTests` | What Copy Details puts on the clipboard, and denied drives |
 | `DriveListTests`, `MountTests`, `ProtectTests`, `QuitTests` | App model: selection, names, numbering, mount, quitting and failure states |

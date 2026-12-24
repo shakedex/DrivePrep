@@ -32,6 +32,9 @@ struct DriveCommands: Commands {
                     .disabled(list.free.isEmpty)
                 Button("Unprotect…", systemImage: "lock.open") { list.unlocking = list.unlockable }
                     .disabled(list.unlockable == nil)
+                Divider()
+                Button("Copy Details", systemImage: "doc.on.doc") { if let reports = list.reports { copy(reports) } }
+                    .disabled(list.reports == nil)
             }
             .disabled(list.isFormatting)
         }

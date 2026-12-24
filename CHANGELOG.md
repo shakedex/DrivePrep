@@ -10,6 +10,7 @@ What changed for the people who use DrivePrep. The top section becomes the relea
 - Measures write and read speed, and shows when a drive slows down
 - Protects drives that must never be touched
 - Says why something failed right under it, says when macOS denies access to a drive, and gives you the full error to copy when something fails
+- Lists past jobs, speeds and errors in the Activity window, and exports them as a spreadsheet
 - Has every action in the menu bar, and VoiceOver reads each drive as one line
 - Has an icon for the light, dark, clear and tinted styles of macOS 26
 - Keeps the amount of data on each drive up to date while files are copied, and refuses to erase a drive that filled up since you looked
