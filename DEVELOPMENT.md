@@ -1,0 +1,152 @@
+# DrivePrep development
+
+Reference for developers and coding agents. Read [CLAUDE.md](CLAUDE.md) first: it has the safety and interface rules, and they override everything here.
+
+## Commands
+
+Requires macOS 26+ and a Swift 6 toolchain. No third-party packages.
+
+| Command | Result |
+| --- | --- |
+| `./test.sh` | Runs `swift test`. Fake disks only |
+| `./scripts/build-app.sh` | Release build to `dist/DrivePrep.app`, signed ad hoc. Does not launch it |
+| `open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app` | Launches with `DemoBackend`. Touches no drive, saves no settings |
+| `./art/render.py` | Redraws `docs/images/*.png` and `DrivePrep/Resources/AppIcon.icns` |
+
+Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil` or `mdutil` against a real drive.
+
+## Targets
+
+`Package.swift` defines two targets and their tests.
+
+- **PrepKit** (`Packages/PrepKit/Sources`): all disk access. No UI.
+- **DrivePrep** (`DrivePrep/Sources`): SwiftUI app. Reaches PrepKit's actions only through the `Backend` protocol.
+
+| PrepKit file | Contents |
+| --- | --- |
+| `Prepper.swift` | `prepare`, `speedTest`, `removeLeftover`, `mount`, `eject`. The only file allowed to erase. `Gate` serialises speed tests |
+| `DriveReader.swift` | `drives()` and `drive(id)`: parse `diskutil list/info -plist` into `Drive`. `refusal(info:)` rejects internal, virtual, disk-image and zero-size disks |
+| `ProtectedDrives.swift` | `DriveIdentity.match`, `ProtectedDrive.covers`, load and save of the protected list |
+| `SpeedTest.swift` | Sequential write, then read, of `.driveprep-speedtest` with `F_NOCACHE`. Finds and deletes a leftover file by that exact name |
+| `LinkReader.swift` | USB link speed, Thunderbolt and serial from IOKit |
+| `DriveWatcher.swift` | DiskArbitration callbacks for appeared, disappeared and changed disks |
+| `FolderTree.swift` | Indented text to folder paths, folder creation, `TemplateStore` |
+| `VolumeName.swift` | Name validation per format |
+| `Models.swift` | `Drive`, `Volume`, `Link`, `DiskFormat`, `PrepOptions`, `PrepStep`, `SpeedResult`, `PrepError` |
+| `CommandRunner.swift` | `Process` wrapper behind a protocol. Tests inject `FakeDisks` |
+
+| App file | Contents |
+| --- | --- |
+| `DriveList.swift` | `@MainActor` model: drives, selection (`ticked`), all actions, notifications, saved settings |
+| `DriveItem.swift` | State of one row: `stage`, `trouble`, `speed`, `trace`, busy flags. Also `SpeedTrace` |
+| `Backend.swift` | `Backend` protocol, `LiveBackend`, `DemoBackend` |
+| `MainView.swift` | Window, toolbar, Folders popover |
+| `DriveTable.swift` | Header, rows, one view per column, colours |
+| `FormatSheet.swift` | Format sheet, Erase button, folder editor |
+| `Recipe.swift` | `Recipe` (saved format choices), `Folder` tree and its text form |
+| `DrivePrepApp.swift` | App entry, `QuitGuard` |
+
+## Where to make a change
+
+| Change | Edit | Also update |
+| --- | --- | --- |
+| New action on a drive | `Prepper` (call `verified` first), `Backend`, both backends, `DriveList`, `MainView` | `PrepperTests`, a protected-drive case in `ProtectedDrivesTests` |
+| New disk format | `DiskFormat` in `Models.swift`, `VolumeName.problem` | `PrepperTests` |
+| New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, `art/pictures.html` |
+| New check after an action | `Prepper.problems` | Status table in `README.md` |
+| New error | `PrepError` and its `errorDescription` | Status table in `README.md` |
+| Speed test sizes | `DriveList.testSizes` | `README.md` |
+
+## Format sequence
+
+`FormatSheet` → `DriveList.erase` → `Backend.prepare` → `Prepper.prepare`:
+
+1. `DriveList.erase` returns without action if the drive is protected, busy, no longer listed, or the name is invalid.
+2. `Prepper.verified` reads the drive and the protected list from disk again. It throws if:
+   - the disk is not external and physical: `refused`
+   - size, model, media name or identity differ from the selected drive: `driveChanged`
+   - the drive is protected: `protected`
+   - the list can't be read: `protectedListUnreadable`
+   - a volume is mounted at `/` or under `/System`: `refused`
+3. `diskutil eraseDisk <ExFAT|APFS|JHFS+> <name> GPT /dev/<id>`
+4. Wait for a mounted volume: up to 15 reads, 1 s apart. Throws `driveChanged` if the hardware differs.
+5. If Spotlight is to be off: `mdutil -i off -d <mount>`, checked with `mdutil -s`, up to 3 attempts. Then create `<mount>/.fseventsd/no_log`.
+6. If folders are on: `FolderTree.create`. Paths outside the volume throw.
+7. `Prepper.problems` reads the drive again and compares format, name (case-insensitive on exFAT), Spotlight, file log and folders. An empty result shows *Ready*. Anything else is returned in `PrepResult.warnings` and shown in Status.
+
+Rename, Spotlight Off and Folders use the same function with `options.format == nil`, which skips step 3. Rename runs `diskutil rename <volume> <name>`. Formats run in parallel, one per drive. Speed tests run one at a time.
+
+Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
+
+## Drive identity
+
+`DriveIdentity` holds size, USB or Thunderbolt serial, and the UUIDs of all partitions and volumes. EFI volume UUIDs are left out because every Mac-made EFI partition shares one. `match` applies the first rule that fits:
+
+| Condition | Result |
+| --- | --- |
+| At least one UUID in common | `same` |
+| Same serial and same size | `same` |
+| Both have serials, or both have UUIDs | `different` |
+| Same size | `unclear` |
+| Otherwise | `different` |
+
+`same` and `unclear` both count as protected. So does a partly read drive with the same size as a protected one. A drive with no serial and no UUIDs can't be protected (`cannotIdentify`).
+
+## Saved data
+
+| Location | Contents | If unreadable |
+| --- | --- | --- |
+| `~/Library/Application Support/DrivePrep/protected-drives.json` | `[ProtectedDrive]` | All drives locked, file never overwritten |
+| `~/Library/Application Support/DrivePrep/folder-templates.json` | `[FolderTemplate]` | Folder changes not saved, file never overwritten |
+| `UserDefaults`, key `recipe` | `Recipe` as JSON | Defaults: exFAT, Spotlight off, no folders |
+
+## Fixed values
+
+| Value | Location |
+| --- | --- |
+| Under 100 MB used counts as empty | `DriveItem.hasFiles` |
+| Under 4 Gb/s counts as a slow link | `Drive.isSlowLink` |
+| Slowdown: remaining average under 70% of the median of the first fifth | `SpeedResult.slowdown` |
+| Speed test: 8 MiB blocks, 100 samples, 64 MiB kept free | `SpeedTest` |
+| 400 ms wait after a disk event before reading | `DriveList.lookSoon` |
+
+## Tests
+
+| Suite | Covers |
+| --- | --- |
+| `PrepperTests` | Exact commands, refusals, the check after each action, eject, mount, speed test, parsing |
+| `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
+| `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
+| `DriveListTests`, `MountTests`, `ProtectTests` | App model: selection, names, numbering, mount and failure states |
+
+- Assert on `FakeDisks.changes`: every command that would have modified a disk.
+- Changes to erase, protect or identity code need a test that proves the refusal.
+- Never edit `EraseCapabilitySweepTests` to make it pass. Move the code into `Prepper.swift`.
+
+## Demo drives
+
+| Drive | Case |
+| --- | --- |
+| SanDisk Extreme | Empty. A 100 GB test shows a slowdown at 46 GB |
+| Samsung T7 Shield, PROD_A | USB 2, 812 GB used |
+| LaCie Rugged | Thunderbolt, leftover test file |
+| Crucial X9 Pro | Blank, no volumes |
+| G-DRIVE | Two volumes, one unmounted. Eject fails with `inUse` |
+| Samsung T9 | Connected, not mounted |
+| Samsung T7 Shield, MY_FILES | Protected |
+
+## Images and icon
+
+Source: `art/pictures.html`, with one entry per image in the `pictures` object. Preview one with `pictures.html?picture=window&theme=dark`. The `window` and `format` images are drawings of the UI, not screenshots. Update them when `DriveTable`, `MainView` or `FormatSheet` changes.
+
+- `art/icon-layers/*.svg`: the app icon in three 1024 px layers, bottom to top: background, cable, drive. The drive covers the plug's metal tip: the plug is fully inserted. No shadows, because Icon Composer adds them. `icon`, `banner` and `social` use the same files.
+- Brand colours: cable `#ff5b1a`, drive `#4b515b` to `#1c1f25`, background `#f4f6f8` to `#c9d0d8`. Font: Archivo.
+- `docs/images/social.png`: GitHub social preview, uploaded by hand in the repository settings
+- `render.py` needs `pip install playwright pillow && playwright install chromium`
+
+## Issues
+
+Work through the [milestones](../../milestones) in number order. Issues without a milestone are ideas: don't build them unasked. Don't start an issue with one of these labels without the owner:
+
+- `needs hardware`: needs a test on real drives
+- `decision`: needs an answer from the owner

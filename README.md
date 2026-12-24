@@ -1,29 +1,101 @@
-# DrivePrep
+![DrivePrep. Format, name and speed-test drives before you offload](docs/images/banner.png)
 
-Pre-clears external drives for offloading camera footage. One window: a row per drive, and a toolbar that acts on the selected ones. Internal disks never appear.
+DrivePrep is a macOS app that prepares external drives for offloading camera cards. It works on several drives at once:
 
-- **Columns**: name and model, used space, format, real connection speed (orange at USB 2), Spotlight, write and read speed, status. The pencil renames.
-- **Format** opens a sheet with every selected drive, what is on it and its new name. *Number* continues from the first name (PROD_01, PROD_02). Choose exFAT, APFS or Mac OS Extended, Spotlight off and folders; these are remembered. Its red button is the only thing that erases.
-- **Spotlight Off** (`mdutil -i off -d` and `.fseventsd/no_log`, no password) and **Folders** do just that, without formatting.
-- After every format, rename, Spotlight or folders job the app reads the drive again and compares name, format, Spotlight and folders with what was ordered. Only then does it say *Ready*; otherwise Status says what is wrong.
-- **Speed Test** writes and reads one 5, 20 or 100 GB file with the cache bypassed, one drive at a time. An orange number under the write speed is what the drive drops to part-way. The test deletes its own file. If a crash or a pulled cable leaves it behind, the row shows its size and **Remove Test File**, which deletes `.driveprep-speedtest` and nothing else.
-- **Eject** (⌘E). A drive that is connected but not mounted stays in the list, dimmed, with a **Mount** button; it makes no difference how it got that way. A drive with several volumes lists each one, mounted or not.
-- **Protect** locks the selected drives: the app does nothing at all to them, not even eject, until you click the lock and unprotect. The list is `~/Library/Application Support/DrivePrep/protected-drives.json`; a drive stays on it when it is renamed, reformatted or moved to another port. If the list can't be read, every drive is locked.
+- formats to exFAT, APFS or Mac OS Extended, and names the drives in sequence
+- turns off Spotlight indexing
+- creates your folder structure
+- shows the real connection speed and measures write and read speed
+- locks drives that must not be touched
 
-Click a drive to select it; ⌘-click, ⇧-click or the checkboxes for several. The app never selects one by itself.
+It needs macOS 26 or later. There is no public release yet.
 
-## Layout
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
+  <img alt="The DrivePrep window: seven drives in a table with used space, format, connection, Spotlight, write speed, read speed and status" src="docs/images/window-light.png">
+</picture>
 
-- `Packages/PrepKit`: everything that reads or changes a drive. `Prepper.swift` is the only file that erases.
-- `DrivePrep/Sources`: the window. `DriveList` holds the drives, `DriveItem` one of them, `Recipe` the last choices made in the format sheet. It cannot run commands or touch a disk; `EraseCapabilitySweepTests` enforces that.
+## Format drives
 
-## Build and test
+> [!WARNING]
+> Erasing deletes every volume on the drive. It can't be undone. Camera cards in a USB reader can appear in the list as drives: unplug card readers before you format.
 
-    ./scripts/build-app.sh    # builds dist/DrivePrep.app, does not launch it
-    ./test.sh                 # unit tests with fake disks
+1. Connect the drives. Internal disks are never listed.
+2. Click a drive. ⌘-click or use the checkboxes to select more.
+3. Click **Format**.
+4. Type a name for each drive. **Number** fills in the rest from the first name: PROD_01, PROD_02, PROD_03. exFAT names can have up to 11 characters.
+5. Choose the format, and turn **Spotlight off** and **Folders** on or off. DrivePrep remembers these choices.
+6. Check the amount of data shown in red next to each drive. Click **Erase**.
+7. Wait for **Ready** in the Status column.
 
-`DRIVEPREP_DEMO=1` starts the app with made-up drives and touches nothing:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/format-dark.png">
+  <img alt="The Format sheet: three drives, the data on each, their new names, and the Erase 3 Drives button" src="docs/images/format-light.png" width="600">
+</picture>
 
-    open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app
+**Which format:** exFAT works on Mac and Windows. APFS and Mac OS Extended are for drives used only with Macs.
 
-Needs macOS 26 or later.
+## Protect a drive
+
+Select it and click **Protect**. DrivePrep then refuses to erase, rename, test, mount, eject or write to it. The lock stays after you rename the drive or connect it to another port. To remove it, click the lock at the start of the row.
+
+The lock works only in DrivePrep. Finder, Disk Utility and other apps can still erase the drive.
+
+## Other actions
+
+None of these erase the drive.
+
+| Action | Result |
+| --- | --- |
+| **Spotlight Off** | Turns off Spotlight indexing and the macOS file-change log on the drive |
+| **Folders** | Creates your folders. Existing folders and files stay unchanged |
+| **Speed Test** | Writes and reads a 5, 20 or 100 GB file, then deletes it. Tests one drive at a time |
+| **Eject** (⌘E) | Ejects the selected drives |
+| **Mount** | Mounts a drive that is connected but not mounted |
+| **Pencil** | Renames the drive |
+
+## Read the table
+
+| Column | What it shows |
+| --- | --- |
+| **Used** | Space used and total size. *Empty* means under 100 MB is used and every volume was read. *Unreadable* means part of the drive could not be read |
+| **Connection** | The speed the drive is connected at now. Orange means USB 2 or slower: change the cable, port or hub |
+| **Spotlight** | *Off* means indexing and the file-change log are both off |
+| **Write**, **Read** | Average speed of the last test, in MB/s. An orange number is the speed the drive dropped to during the test |
+| **Status** | The current step, or the result of the last action |
+
+**A USB 2 connection makes a fast SSD slow.** Shortest possible time to copy 1 TB:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cable-dark.png">
+  <img alt="USB 2 at 480 Mb/s: 4 hours 38 minutes. USB 3.2 at 10 Gb/s: 13 minutes" src="docs/images/cable-light.png" width="720">
+</picture>
+
+**Many portable SSDs slow down when their cache is full.** A 5 GB test can miss this, so use 100 GB before a large offload. In this example, write speed drops from 930 to 240 MB/s after 46 GB:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/slowdown-dark.png">
+  <img alt="Write speed over a 100 GB test: 930 MB/s for the first 46 GB, then 240 MB/s" src="docs/images/slowdown-light.png" width="720">
+</picture>
+
+## Status messages
+
+After a format, rename, Spotlight or folder action, DrivePrep reads the drive again and compares it with what you asked for.
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| **Ready** | The drive was formatted, and its name, format, Spotlight and folders match | Use it |
+| **Format is …**, **Name is …** | The drive has a different format or name than you asked for | Format it again. For a wrong name, the pencil is enough |
+| **Spotlight is still on**, **File-event log is still on** | macOS did not turn it off | Click **Spotlight Off** |
+| **A folder is missing** | Not all folders were created | Click **Folders** |
+| **Couldn't check the drive** | The drive could not be read after the action | Reconnect it and check it before use |
+| **Couldn't erase** | The format did not complete. Hold the pointer over the message for the reason | Fix the cause and format again |
+| **Still in use** | Another app has a file open on the drive | Close the file, then eject again |
+| **… test file** | An interrupted speed test left its file on the drive | Click **Remove Test File** |
+| **Can't read the protected list** | DrivePrep locked all drives because its list is damaged or unreadable | Click **Show in Finder** to see the file |
+
+If macOS asks to let DrivePrep access files on a removable volume, click **Allow**. DrivePrep needs this to create folders, turn off the file-change log and test speed.
+
+---
+
+Source code, build and tests: [DEVELOPMENT.md](DEVELOPMENT.md)
