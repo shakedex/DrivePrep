@@ -93,11 +93,14 @@ After a format, rename, Spotlight or folder action, DrivePrep reads the drive ag
 | **Couldn't check the drive** | The drive could not be read after the action | Reconnect it and check it before use |
 | **Couldn't erase** | The format did not complete. Hold the pointer over the message for the reason | Fix the cause and format again |
 | **Not finished** | The drive was erased, but a later step failed. Hold the pointer over the message for the reason | Format it again |
+| **No access** | macOS does not let DrivePrep use the drive | Click **Allow Access** and turn on Removable Volumes for DrivePrep |
 | **Still in use** | Another app has a file open on the drive | Close the file, then eject again |
 | **… test file** | An interrupted speed test left its file on the drive | Click **Remove Test File** |
 | **Can't read the protected list** | DrivePrep locked all drives because its list is damaged or unreadable | Click **Show in Finder** to see the file |
 
 If macOS asks to let DrivePrep access files on a removable volume, click **Allow**. DrivePrep needs this to create folders, turn off the file-change log and test speed.
+
+**To report a problem,** right-click the drive, choose **Copy Details** and paste the text into your message. It has the drive model, the error and the versions of DrivePrep and macOS, and no serial number.
 
 ---
 

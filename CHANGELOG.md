@@ -8,4 +8,5 @@ What changed for the people who use DrivePrep. The top section becomes the relea
 - Turns off Spotlight, creates your folders, and checks every drive before it says Ready
 - Measures write and read speed, and shows when a drive slows down
 - Protects drives that must never be touched
+- Says when macOS denies access to a drive, and gives you the full error to copy when something fails
 - Checks for updates once a day, and asks before installing one

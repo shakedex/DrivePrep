@@ -45,7 +45,8 @@ public final class Prepper: Sendable {
         do {
             return try await prepare(ticked, options: options, erased: erased, progress: progress)
         } catch where erased.isSet {
-            throw PrepError.notFinished(error is CancellationError ? "Stopped" : error.localizedDescription)
+            throw PrepError.notFinished(error is CancellationError ? "Stopped" : error.localizedDescription,
+                                        log: (error as? PrepError)?.log ?? "")
         }
     }
 
@@ -75,6 +76,7 @@ public final class Prepper: Sendable {
         guard let mount = volume.mountPoint else { throw PrepError.notMounted }
         let root = URL(fileURLWithPath: mount, isDirectory: true)
         let needsWriting = options.tune || !options.folders.isEmpty || options.speedTestBytes != nil
+        if needsWriting, volume.isDenied { throw PrepError.noAccess }
         if needsWriting, !volume.writable { throw PrepError.readOnly }
         try Task.checkCancellation()
 
@@ -112,6 +114,7 @@ public final class Prepper: Sendable {
         progress(.checking)
         let drive = try await verified(ticked)
         guard let volume = drive.mainVolume, let mount = volume.mountPoint else { throw PrepError.notMounted }
+        guard !volume.isDenied else { throw PrepError.noAccess }
         guard volume.writable else { throw PrepError.readOnly }
         progress(.waitingForSpeedTest)
         return try await gatedSpeedTest(in: URL(fileURLWithPath: mount, isDirectory: true), bytes: bytes, progress: progress)
@@ -148,7 +151,7 @@ public final class Prepper: Sendable {
         let drive = try await verified(ticked)
         do {
             try await diskutil(["eject", "/dev/" + drive.id])
-        } catch PrepError.commandFailed(let why) where why.contains("unmount") {
+        } catch PrepError.commandFailed(let why, _) where why.contains("unmount") {
             throw PrepError.inUse   // an open file or app is holding on to the drive
         }
     }
@@ -194,7 +197,7 @@ public final class Prepper: Sendable {
         guard output.status == 0 else {
             let message = (output.stderr + "\n" + output.text)
                 .split(separator: "\n").map(String.init).last { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            throw PrepError.commandFailed(message ?? "diskutil failed")
+            throw PrepError.commandFailed(message ?? "diskutil failed", log: output.log(DriveReader.diskutil, arguments))
         }
     }
 

@@ -11,6 +11,8 @@ public struct Volume: Identifiable, Hashable, Sendable {
     public var writable: Bool
     public var spotlightOff: Bool?   // nil: unknown
     public var fileLogOff: Bool?
+    /// macOS or the volume itself doesn't let this app look inside.
+    public var isDenied = false
     /// Size of a speed test file that a crash or a pulled cable left here.
     public var leftoverBytes: Int64?
 
@@ -190,6 +192,7 @@ public enum PrepError: LocalizedError, Equatable {
     case driveChanged             // not the drive that was ticked
     case badName(String)
     case notMounted
+    case noAccess
     case readOnly
     case notEnoughSpace
     case inUse
@@ -197,8 +200,8 @@ public enum PrepError: LocalizedError, Equatable {
     case protectedListUnreadable
     case cannotIdentify
     case notFullyRead
-    case notFinished(String)      // erased, but something after that failed
-    case commandFailed(String)
+    case notFinished(String, log: String = "")   // erased, but something after that failed
+    case commandFailed(String, log: String = "") // log: the command and all it said
 
     public var errorDescription: String? {
         switch self {
@@ -206,6 +209,7 @@ public enum PrepError: LocalizedError, Equatable {
         case .driveChanged: "Drive changed since it was ticked"
         case .badName(let why): why
         case .notMounted: "No mounted volume"
+        case .noAccess: "macOS doesn’t let DrivePrep use this volume"
         case .readOnly: "Volume is read-only"
         case .notEnoughSpace: "Not enough free space for the speed test"
         case .inUse: "Something is still using it"
@@ -213,8 +217,16 @@ public enum PrepError: LocalizedError, Equatable {
         case .protectedListUnreadable: "The list of protected drives can’t be read"
         case .cannotIdentify: "It has no serial number and no volume to recognise it by"
         case .notFullyRead: "Part of it can’t be read"
-        case .notFinished(let why): why
-        case .commandFailed(let why): why
+        case .notFinished(let why, _): why
+        case .commandFailed(let why, _): why
+        }
+    }
+
+    /// The failed command, its exit status and its full output. Empty when no command failed.
+    public var log: String {
+        switch self {
+        case .notFinished(_, let log), .commandFailed(_, let log): log
+        default: ""
         }
     }
 }
