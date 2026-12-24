@@ -54,6 +54,8 @@ public final class Prepper: Sendable {
                          progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {
         progress(.checking)
         let drive = try await verified(ticked)
+        // The person agreed to lose what they were shown, not what was copied on since.
+        if options.format != nil, drive.usedBytes > ticked.usedBytes + Drive.emptyLimit { throw PrepError.moreThanShown }
         let name = try Self.plannedName(for: drive, options: options)
         var tuning: [String] = []
 

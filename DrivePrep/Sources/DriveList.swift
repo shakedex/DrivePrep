@@ -33,6 +33,8 @@ final class DriveList {
     @ObservationIgnored private var currentLook: Task<Void, Never>?
     /// Held while a drive is being worked on, so the Mac doesn't go to sleep in the middle.
     @ObservationIgnored private var awake: NSObjectProtocol?
+    /// Free space when the drives were last read. A difference means files came or went.
+    @ObservationIgnored private var seenFree: [Volume.ID: Int64] = [:]
     var keepsMacAwake: Bool { awake != nil }
     /// Speed tests run one at a time so they don't slow each other down.
     private var testLine: [DriveItem.ID] = []
@@ -70,6 +72,12 @@ final class DriveList {
             Task { @MainActor in self?.lookSoon() }
         }
         lookSoon()
+        Task { [weak self] in
+            while let self {
+                await self.lookIfFilesMoved()
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
     }
 
     // MARK: Which drives are here
@@ -94,8 +102,18 @@ final class DriveList {
         await mine.value
     }
 
+    /// macOS says nothing while files are copied, so the free space is watched instead.
+    func lookIfFilesMoved() async {
+        let resting = drives.filter { !$0.isBusy }.map(\.drive)   // a speed test fills the drive by itself
+        let free = await backend.freeSpace(on: resting)
+        if free.contains(where: { id, bytes in abs(bytes - (seenFree[id] ?? bytes)) > 10_000_000 }) { await look() }
+    }
+
     private func lookNow() async {
+        // Free space from before the reading, so a file that lands in between is noticed next time.
+        let before = await backend.freeSpace(on: drives.map(\.drive))
         let found = await backend.drives()
+        seenFree = await backend.freeSpace(on: found ?? []).merging(before) { $1 }
         cannotRead = found == nil
         hasLooked = true
         var rest = found ?? []
@@ -112,8 +130,25 @@ final class DriveList {
         }
         next += rest.map(DriveItem.init)
         markProtected(next)
+        markTwins(next)
+        for item in next where item.hasFiles {
+            // Ready means ready for footage. With files on it, it no longer is.
+            if case .done(Self.ready, _) = item.stage { item.stage = .resting }
+        }
         if next.map(\.id) != drives.map(\.id) { drives = next }
         ticked.formIntersection(next.map(\.id))
+    }
+
+    /// Two of the same model and size are told apart by the end of the serial number, as short as will do.
+    private func markTwins(_ items: [DriveItem]) {
+        for item in items {
+            let serials = items.filter { $0.drive.model == item.drive.model && $0.drive.size == item.drive.size }
+                .map { $0.drive.link?.serial ?? "" }
+            let own = item.drive.link?.serial ?? ""
+            item.mark = serials.count < 2 || own.isEmpty ? nil : (4...max(4, own.count)).lazy
+                .map { String(own.suffix($0)) }
+                .first { end in serials.filter { $0.hasSuffix(end) }.count == 1 }
+        }
     }
 
     // MARK: Protected drives
@@ -215,6 +250,8 @@ final class DriveList {
 
     // MARK: Work on the ticked drives
 
+    static let ready = "Ready"
+
     var folderPaths: [String] { FolderTree.paths(from: Folder.text(folders)) }
 
     /// Erases one drive. Only the red button in the format sheet calls this.
@@ -224,7 +261,8 @@ final class DriveList {
               Self.problem(with: name, format: recipe.format) == nil else { return }
         item.draft = name
         run(item, PrepOptions(format: recipe.format, name: name, tune: recipe.stopsSpotlight,
-                              folders: recipe.addsFolders ? folderPaths : [], speedTestBytes: nil), done: "Ready")
+                              folders: recipe.addsFolders ? folderPaths : [], speedTestBytes: nil), done: Self.ready)
+        ticked.remove(item.id)   // so the next format doesn't take it along
     }
 
     func turnOffSpotlight() {

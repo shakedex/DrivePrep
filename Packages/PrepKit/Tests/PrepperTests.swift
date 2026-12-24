@@ -92,6 +92,28 @@ import Testing
         #expect(disks.changes.isEmpty)
     }
 
+    /// What the person agreed to erase is what they were shown.
+    @Test func filesThatArrivedSinceAreNotErased() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.info["disk11s2"]?["FreeSpace"] = 700_000_000_000   // 100 GB copied on after the look
+        await #expect(throws: PrepError.moreThanShown) {
+            _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
+        }
+        #expect(disks.changes.isEmpty)
+        // Without a format nothing is lost, so it doesn't matter.
+        _ = try await prepper.prepare(drive, options: options(name: "DAY_02")) { _ in }
+        disks.info["disk11s2"]?["FreeSpace"] = 799_990_000_000   // the Mac's own few megabytes
+        _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
+    }
+
+    @Test func freeSpaceComesFromMountedVolumesOnly() async throws {
+        let (_, _, drive) = try await setUp()
+        #expect(try #require(DriveReader.freeSpace(on: [drive])["disk11s2"]) > 0)
+        var away = drive
+        away.volumes[0].mountPoint = nil
+        #expect(DriveReader.freeSpace(on: [away]).isEmpty)
+    }
+
     @Test func failedEraseStopsEverythingAfterIt() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.eraseStatus = 1

@@ -127,6 +127,17 @@ public struct DriveReader: Sendable {
                      uuids: uuids, isFullyRead: isFullyRead)
     }
 
+    /// Free space on every mounted volume. Quick, and wakes nothing.
+    public static func freeSpace(on drives: [Drive]) -> [Volume.ID: Int64] {
+        var free: [Volume.ID: Int64] = [:]
+        for volume in drives.flatMap(\.volumes) {
+            var facts = statfs()
+            guard let mount = volume.mountPoint, statfs(mount, &facts) == 0 else { continue }
+            free[volume.id] = Int64(facts.f_bfree) * Int64(facts.f_bsize)
+        }
+        return free
+    }
+
     /// Opening the top folder is what macOS asks the person about. It waits for their answer.
     static func isDenied(_ mount: String) -> Bool {
         let folder = open(mount, O_RDONLY | O_DIRECTORY)

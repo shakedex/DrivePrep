@@ -27,7 +27,7 @@ DrivePrep looks for a new version once a day, and asks before it installs one. I
 3. Click **Format**.
 4. Type a name for each drive. **Number** fills in the rest from the first name: PROD_01, PROD_02, PROD_03. exFAT names can have up to 11 characters.
 5. Choose the format, and turn **Spotlight off** and **Folders** on or off. DrivePrep remembers these choices.
-6. Check the amount of data shown in red next to each drive. Click **Erase**.
+6. Check the amount of data shown in red next to each drive. *+ unread* means part of the drive could not be read. Click **Erase**.
 7. Wait for **Ready** in the Status column.
 
 <picture>
@@ -60,7 +60,8 @@ None of these erase the drive. They are also in the **Drive** menu.
 
 | Column | What it shows |
 | --- | --- |
-| **Used** | Space used and total size. *Empty* means under 100 MB is used and every volume was read. *Unreadable* means part of the drive could not be read |
+| **Used** | Space used and total size. *Empty* means under 100 MB is used and every volume was read. *Unread* means it is not mounted or could not be read, so there may be files on it. The amount follows as files are copied |
+| **Name** | Two connected drives of the same model and size also show the end of their serial number |
 | **Connection** | The speed the drive is connected at now. Orange means USB 2 or slower: change the cable, port or hub |
 | **Spotlight** | *Off* means indexing and the file-change log are both off |
 | **Write**, **Read** | Average speed of the last test, in MB/s. An orange number is the speed the drive dropped to during the test |
@@ -86,12 +87,12 @@ After a format, rename, Spotlight or folder action, DrivePrep reads the drive ag
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
-| **Ready** | The drive was formatted, and its name, format, Spotlight and folders match | Use it |
+| **Ready** | The drive was formatted, and its name, format, Spotlight and folders match | Use it. The message goes away once the drive has files on it |
 | **Format is …**, **Name is …** | The drive has a different format or name than you asked for | Format it again. For a wrong name, the pencil is enough |
 | **Spotlight is still on**, **File-event log is still on** | macOS did not turn it off | Click **Spotlight Off** |
 | **A folder is missing** | Not all folders were created | Click **Folders** |
 | **Couldn't check the drive** | The drive could not be read after the action | Reconnect it and check it before use |
-| **Couldn't erase** | The format did not complete. Hold the pointer over the message for the reason | Fix the cause and format again |
+| **Couldn't erase** | The format did not complete. Hold the pointer over the message for the reason. *New files on it* means files were copied to the drive after you last saw the amount | Fix the cause and format again |
 | **Not finished** | The drive was erased, but a later step failed. Hold the pointer over the message for the reason | Format it again |
 | **No access** | macOS does not let DrivePrep use the drive | Click **Allow Access** and turn on Removable Volumes for DrivePrep |
 | **Still in use** | Another app has a file open on the drive | Close the file, then eject again |

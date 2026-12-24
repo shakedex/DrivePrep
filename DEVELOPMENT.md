@@ -32,7 +32,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | `ProtectedDrives.swift` | `DriveIdentity.match`, `ProtectedDrive.covers`, load and save of the protected list |
 | `SpeedTest.swift` | Sequential write, then read, of `.driveprep-speedtest` with `F_NOCACHE`. Finds and deletes a leftover file by that exact name |
 | `LinkReader.swift` | USB link speed, Thunderbolt and serial from IOKit |
-| `DriveWatcher.swift` | DiskArbitration callbacks for appeared, disappeared and changed disks |
+| `DriveWatcher.swift` | DiskArbitration callbacks for appeared, disappeared and changed disks. Copied files cause none, so `DriveList.lookIfFilesMoved` compares the free space every 3 seconds |
 | `FolderTree.swift` | Indented text to folder paths, folder creation, `TemplateStore` |
 | `VolumeName.swift` | Name validation per format |
 | `Models.swift` | `Drive`, `Volume`, `Link`, `DiskFormat`, `PrepOptions`, `PrepStep`, `SpeedResult`, `PrepError` |
@@ -73,6 +73,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
    - the drive is protected: `protected`
    - the list can't be read: `protectedListUnreadable`
    - a volume is mounted at `/` or under `/System`: `refused`
+   Then `prepare` throws `moreThanShown` if the drive holds over 100 MB more than the amount the person saw.
 3. `diskutil eraseDisk <ExFAT|APFS|JHFS+> <name> GPT /dev/<id>`
 4. Wait for a mounted volume: up to 15 reads, 1 s apart. Throws `driveChanged` if the hardware differs.
 5. If Spotlight is to be off: `mdutil -i off -d <mount>`, checked with `mdutil -s`, up to 3 attempts. Then create `<mount>/.fseventsd/no_log`.
@@ -126,6 +127,7 @@ Other commands: `diskutil mount <volume>`, `diskutil eject /dev/<id>`.
 | `PrepperTests` | Exact commands, refusals, the check after each action, eject, mount, speed test, parsing |
 | `ProtectedDrivesTests` | No action reaches a protected drive, identity matching, damaged list |
 | `EraseCapabilitySweepTests` | Scans the source: no disk commands in the app target, erase only in `Prepper.swift`, exactly one `eraseDisk` |
+| `EraseSafetyTests` | Amounts that stay true while files are copied, unread parts, twin drives, and what the Erase button names |
 | `MenuTests` | Which drives the menu bar works on, and what VoiceOver reads for each row |
 | `ReportTests` | What Copy Details puts on the clipboard, and denied drives |
 | `DriveListTests`, `MountTests`, `ProtectTests`, `QuitTests` | App model: selection, names, numbering, mount, quitting and failure states |
