@@ -1,0 +1,11 @@
+# Changelog
+
+What changed for the people who use DrivePrep. The top section becomes the release notes.
+
+## Unreleased
+
+- Formats external drives to exFAT, APFS or Mac OS Extended, several at once, and names them in sequence
+- Turns off Spotlight, creates your folders, and checks every drive before it says Ready
+- Measures write and read speed, and shows when a drive slows down
+- Protects drives that must never be touched
+- Checks for updates once a day, and asks before installing one

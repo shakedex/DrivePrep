@@ -8,7 +8,9 @@ DrivePrep is a macOS app that prepares external drives for offloading camera car
 - shows the real connection speed and measures write and read speed
 - locks drives that must not be touched
 
-It needs macOS 26 or later. There is no public release yet.
+It is free, and needs a Mac with Apple silicon and macOS 26 or later. There is no public release yet.
+
+DrivePrep looks for a new version once a day, and asks before it installs one. It sends nothing about you or your drives.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">

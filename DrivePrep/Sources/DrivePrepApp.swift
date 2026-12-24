@@ -3,7 +3,14 @@ import SwiftUI
 @main
 struct DrivePrepApp: App {
     @NSApplicationDelegateAdaptor(QuitGuard.self) private var quitGuard
-    @State private var list = DriveList.standard()
+    @State private var list: DriveList
+    @State private var updater: Updater
+
+    init() {
+        let list = DriveList.standard()
+        _list = State(initialValue: list)
+        _updater = State(initialValue: Updater { list.isUnfinished })
+    }
 
     var body: some Scene {
         Window("DrivePrep", id: "main") {
@@ -12,6 +19,12 @@ struct DrivePrepApp: App {
                 .onAppear { quitGuard.list = list }
         }
         .defaultSize(width: 1160, height: 520)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { updater.check() }
+                    .disabled(!updater.canCheck || list.isUnfinished)
+            }
+        }
     }
 }
 
