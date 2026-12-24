@@ -77,7 +77,11 @@ final class FakeDisks: CommandRunner, @unchecked Sendable {
                 info[arguments[1]]?["MountPoint"] = "/nowhere/mounted"
                 return CommandOutput(status: 0, stdout: Data())
             case "eject":
-                if isInUse { return CommandOutput(status: 1, stdout: Data(), stderr: "Volume MASTER_01 on disk11 failed to unmount") }
+                if isInUse { return CommandOutput(status: 1, stdout: Data(), stderr: """
+                    Unmount of disk11 failed: at least one volume could not be unmounted
+                    Unmount was dissented by PID 78518 (/Applications/Player.app/Contents/MacOS/Player)
+                    Dissenter parent PPID 1 (/sbin/launchd)
+                    """) }
                 external = []
                 return CommandOutput(status: 0, stdout: Data())
             case "rename":

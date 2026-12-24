@@ -8,9 +8,17 @@ DrivePrep is a macOS app that prepares external drives for offloading camera car
 - shows the real connection speed and measures write and read speed
 - locks drives that must not be touched
 
-It is free, and needs a Mac with Apple silicon and macOS 26 or later. There is no public release yet.
+It is free, and needs a Mac with Apple silicon and macOS 26 or later.
+
+## Install
+
+1. Download the disk image from the [latest release](https://github.com/shakedex/DrivePrep/releases/latest).
+2. Open it and drag **DrivePrep** to **Applications**.
 
 DrivePrep looks for a new version once a day, and asks before it installs one. It sends nothing about you or your drives.
+
+> [!NOTE]
+> DrivePrep is in public beta. Try it first on a drive without files you need.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
@@ -35,7 +43,7 @@ DrivePrep looks for a new version once a day, and asks before it installs one. I
   <img alt="The Format sheet: three drives, the data on each, their new names, and the Erase 3 Drives button" src="docs/images/format-light.png">
 </picture>
 
-**Which format:** exFAT works on Mac and Windows. APFS and Mac OS Extended are for drives used only with Macs. NTFS, the Windows format, is in the list only if Paragon's NTFS driver is installed on the Mac.
+**Which format:** exFAT works on Mac and Windows. APFS and Mac OS Extended are for drives used only with Macs. NTFS, the Windows format, is in the list only if Paragon's NTFS driver is installed on the Mac. It is experimental.
 
 ## Protect a drive
 
@@ -103,8 +111,8 @@ If macOS asks to let DrivePrep access files on a removable volume, click **Allow
 
 **To see past jobs and errors,** open **Drive > Activity**. It lists what DrivePrep did to each drive and how it ended, with speeds. Click a failed job to see its full error. **Export** saves the list as a spreadsheet. The list stays on this Mac.
 
-**To report a problem,** select the drive and choose **Drive > Copy Details**, or copy it from Activity, and paste the text into your message. It has the drive model, the error and the versions of DrivePrep and macOS, and no serial number.
+**To report a problem,** select the drive and choose **Drive > Copy Details**, or copy it from Activity, and paste the text into a [new issue](https://github.com/shakedex/DrivePrep/issues/new). It has the drive model, the error and the versions of DrivePrep and macOS, and no serial number.
 
 ---
 
-Source code, build and tests: [DEVELOPMENT.md](DEVELOPMENT.md)
+Build and tests: [DEVELOPMENT.md](DEVELOPMENT.md). Licence: [MIT](LICENSE).

@@ -16,7 +16,7 @@ permissions:
 jobs:
   test:
     name: Test and build
-    # Hosted runners have no drives, no certificates and no secrets. Releases are made on the owner's Mac.
+    # Hosted runners have no drives, no certificates and no secrets. Releases are signed on the maintainer's Mac.
     runs-on: macos-26
     timeout-minutes: 20
     steps:
