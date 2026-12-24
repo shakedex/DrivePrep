@@ -23,6 +23,15 @@ public struct DriveReader: Sendable {
         return result
     }
 
+    /// The formats this Mac can create. If the list can't be read, only the ones every Mac has.
+    public func formats() async -> [DiskFormat] {
+        guard let output = try? await runner.run(Self.diskutil, ["listFilesystems", "-plist"]), output.status == 0,
+              let list = try? PropertyListSerialization.propertyList(from: output.stdout, format: nil) as? [[String: Any]]
+        else { return DiskFormat.builtIn }
+        let hasDriver = list.contains { $0["Personality"] as? String == DiskFormat.ntfs.diskutilName }
+        return DiskFormat.builtIn + (hasDriver ? [.ntfs] : [])
+    }
+
     /// Reads one drive again, fresh. Throws when it is not a drive we may touch.
     public func drive(_ id: String) async throws -> Drive {
         let external = try await plist(["list", "-plist", "external", "physical"])

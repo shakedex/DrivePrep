@@ -8,11 +8,13 @@ private actor CopyMac: Backend {
     let protected = ProtectedDrives(file: FileManager.default.temporaryDirectory
         .appendingPathComponent("driveprep-tests-\(UUID().uuidString)/protected.json"))
     var plugged: [Drive]
-    var looks = 0
+    var known = DiskFormat.builtIn
     init(_ drives: [Drive]) { plugged = drives }
 
     func copy(_ bytes: Int64) { plugged[0].volumes[0].usedBytes! += bytes }
-    func drives() async -> [Drive]? { looks += 1; return plugged }
+    func drives() async -> [Drive]? { plugged }
+    func formats() async -> [DiskFormat] { known }
+    func know(_ formats: [DiskFormat]) { known = formats }
     func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64] {
         Dictionary(uniqueKeysWithValues: plugged.flatMap(\.volumes).map { ($0.id, $0.size - ($0.usedBytes ?? 0)) })
     }
@@ -51,6 +53,20 @@ private actor CopyMac: Backend {
         await mac.copy(500_000_000_000)
         await list.lookIfFilesMoved()
         #expect(list.drives[0].usedWords == "500 GB of 1 TB")
+    }
+
+    /// The remembered format may need a driver that has since been removed.
+    @Test func aFormatThisMacCannotCreateIsNotKept() async {
+        let (mac, list) = await list(drive("disk9", serial: "A"))
+        list.recipe.format = .ntfs
+        list.erase(list.drives[0], name: "B")
+        #expect(!list.drives[0].isWorking)
+        await mac.know(DiskFormat.builtIn + [.ntfs])
+        await list.findFormats()
+        #expect(list.recipe.format == .ntfs)
+        await mac.know(DiskFormat.builtIn)
+        await list.findFormats()
+        #expect(list.recipe.format == .exfat)
     }
 
     @Test func readyEndsWhenFootageArrives() async {

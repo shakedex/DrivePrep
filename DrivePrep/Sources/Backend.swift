@@ -6,6 +6,7 @@ protocol Backend: Sendable {
     /// The drives never to touch. The same list the engine checks.
     var protected: ProtectedDrives { get }
     func drives() async -> [Drive]?   // nil: the drives could not be read
+    func formats() async -> [DiskFormat]
     /// Changes as files are copied, which macOS doesn't tell anyone about.
     func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64]
     func prepare(_ drive: Drive, options: PrepOptions,
@@ -19,6 +20,7 @@ protocol Backend: Sendable {
 }
 
 extension Backend {
+    func formats() async -> [DiskFormat] { DiskFormat.builtIn }
     func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64] { [:] }
 }
 
@@ -34,6 +36,8 @@ struct LiveBackend: Backend {
     }
 
     func drives() async -> [Drive]? { try? await reader.drives() }
+
+    func formats() async -> [DiskFormat] { await reader.formats() }
 
     func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64] { DriveReader.freeSpace(on: drives) }
 
@@ -118,6 +122,9 @@ actor DemoBackend: Backend {
     ]
 
     func drives() async -> [Drive]? { list }
+
+    /// The Mac's own answer, so NTFS shows up in the demo exactly where it would in the app. Reaches no drive.
+    func formats() async -> [DiskFormat] { await DriveReader().formats() }
 
     func prepare(_ drive: Drive, options: PrepOptions,
                  progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {

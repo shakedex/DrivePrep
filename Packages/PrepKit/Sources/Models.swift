@@ -117,6 +117,8 @@ public struct Link: Hashable, Sendable {
 
 public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
     case exfat, apfs, hfs
+    /// Only on a Mac with Paragon's driver. macOS by itself can't create or write it.
+    case ntfs
     public var id: String { rawValue }
 
     public var label: String {
@@ -124,14 +126,19 @@ public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
         case .exfat: "exFAT"
         case .apfs: "APFS"
         case .hfs: "Mac OS Extended"
+        case .ntfs: "NTFS"
         }
     }
+
+    /// What every Mac can create.
+    public static let builtIn: [DiskFormat] = [.exfat, .apfs, .hfs]
 
     var diskutilName: String {
         switch self {
         case .exfat: "ExFAT"
         case .apfs: "APFS"
         case .hfs: "JHFS+"
+        case .ntfs: "UFSD_NTFS"
         }
     }
 
@@ -142,6 +149,7 @@ public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
         case .exfat: return f == "exfat"
         case .apfs: return f.hasPrefix("apfs")
         case .hfs: return f.contains("mac os extended") || f.hasPrefix("hfs")
+        case .ntfs: return f.contains("ntfs")   // "NTFS" from macOS, "UFSD_NTFS" from Paragon
         }
     }
 }
@@ -220,6 +228,7 @@ public enum PrepError: LocalizedError, Equatable {
     case protectedListUnreadable
     case cannotIdentify
     case notFullyRead
+    case cannotCreate(DiskFormat) // its driver isn't on this Mac
     case notFinished(String, log: String = "")   // erased, but something after that failed
     case commandFailed(String, log: String = "") // log: the command and all it said
 
@@ -238,6 +247,7 @@ public enum PrepError: LocalizedError, Equatable {
         case .protectedListUnreadable: "The list of protected drives can’t be read"
         case .cannotIdentify: "It has no serial number and no volume to recognise it by"
         case .notFullyRead: "Part of it can’t be read"
+        case .cannotCreate(let format): "This Mac can’t create \(format.label)"
         case .notFinished(let why, _): why
         case .commandFailed(let why, _): why
         }

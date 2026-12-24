@@ -23,6 +23,8 @@ final class DriveList {
     /// The first answer is in. Before that, "No drives" would only be a guess.
     private(set) var hasLooked = false
     var recipe: Recipe { didSet { if recipe != oldValue { saveRecipe() } } }
+    /// What this Mac can create. Asked each time the Format sheet opens, as a driver can come and go.
+    private(set) var formats = DiskFormat.builtIn
     var folders: [Folder] { didSet { if folders != oldValue { saveFoldersSoon() } } }
     var foldersCannotBeSaved = false
     @ObservationIgnored private let shelf: TemplateStore?
@@ -101,6 +103,11 @@ final class DriveList {
         }
         currentLook = mine
         await mine.value
+    }
+
+    func findFormats() async {
+        formats = await backend.formats()
+        if !formats.contains(recipe.format) { recipe.format = .exfat }
     }
 
     /// macOS says nothing while files are copied, so the free space is watched instead.
@@ -258,7 +265,7 @@ final class DriveList {
     /// Erases one drive. Only the red button in the format sheet calls this.
     func erase(_ item: DriveItem, name: String) {
         let name = name.trimmingCharacters(in: .whitespaces)
-        guard open.contains(where: { $0 === item }), !item.isBusy,
+        guard open.contains(where: { $0 === item }), !item.isBusy, formats.contains(recipe.format),
               Self.problem(with: name, format: recipe.format) == nil else { return }
         item.draft = name
         run(item, PrepOptions(format: recipe.format, name: name, tune: recipe.stopsSpotlight,

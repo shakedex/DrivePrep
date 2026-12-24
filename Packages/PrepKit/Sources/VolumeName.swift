@@ -12,6 +12,9 @@ public enum VolumeName {
         if format == .exfat {
             if name.utf16.count > 11 { return "11 characters max" }   // an emoji takes two
             if name.contains(where: { "\"*<>?\\|".contains($0) }) { return "Name has characters exFAT does not allow" }
+        } else if format == .ntfs {
+            if name.utf16.count > 32 { return "32 characters max" }
+            if name.contains(where: { "\"*<>?\\|".contains($0) }) { return "Name has characters NTFS does not allow" }
         } else if name.utf8.count > 127 {
             return "Name is too long"
         }
