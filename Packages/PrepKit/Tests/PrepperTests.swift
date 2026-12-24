@@ -92,6 +92,57 @@ import Testing
         #expect(disks.changes.isEmpty)
     }
 
+    /// What the person agreed to erase is what they were shown.
+    @Test func filesThatArrivedSinceAreNotErased() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.info["disk11s2"]?["FreeSpace"] = 700_000_000_000   // 100 GB copied on after the look
+        await #expect(throws: PrepError.moreThanShown) {
+            _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
+        }
+        #expect(disks.changes.isEmpty)
+        // Without a format nothing is lost, so it doesn't matter.
+        _ = try await prepper.prepare(drive, options: options(name: "DAY_02")) { _ in }
+        disks.info["disk11s2"]?["FreeSpace"] = 799_990_000_000   // the Mac's own few megabytes
+        _ = try await prepper.prepare(drive, options: options(format: .exfat, name: "X")) { _ in }
+    }
+
+    @Test func freeSpaceComesFromMountedVolumesOnly() async throws {
+        let (_, _, drive) = try await setUp()
+        #expect(try #require(DriveReader.freeSpace(on: [drive])["disk11s2"]) > 0)
+        var away = drive
+        away.volumes[0].mountPoint = nil
+        #expect(DriveReader.freeSpace(on: [away]).isEmpty)
+    }
+
+    // MARK: NTFS, which needs Paragon's driver
+
+    @Test func ntfsIsOfferedOnlyWithItsDriver() async throws {
+        let (disks, prepper, _) = try await setUp()
+        #expect(await prepper.reader.formats() == [.exfat, .apfs, .hfs])
+        disks.hasParagon = true
+        #expect(await prepper.reader.formats() == [.exfat, .apfs, .hfs, .ntfs])
+        disks.listsFormats = false
+        #expect(await prepper.reader.formats() == [.exfat, .apfs, .hfs])
+    }
+
+    @Test func withoutTheDriverNothingIsErased() async throws {
+        let (disks, prepper, drive) = try await setUp()
+        await #expect(throws: PrepError.cannotCreate(.ntfs)) {
+            _ = try await prepper.prepare(drive, options: options(format: .ntfs, name: "X")) { _ in }
+        }
+        #expect(disks.changes.isEmpty)
+    }
+
+    /// The name Paragon's volumes report isn't known yet. Both likely ones count.
+    @Test(arguments: ["UFSD_NTFS", "NTFS"]) func ntfsIsRecognisedAfterwards(reported: String) async throws {
+        let (disks, prepper, drive) = try await setUp()
+        disks.hasParagon = true
+        disks.afterErase = ["FilesystemName": reported]
+        let result = try await prepper.prepare(drive, options: options(format: .ntfs, name: "A_LONGER_NAME")) { _ in }
+        #expect(disks.changes.contains("diskutil eraseDisk UFSD_NTFS A_LONGER_NAME GPT /dev/disk11"))
+        #expect(result.warnings.isEmpty)
+    }
+
     @Test func failedEraseStopsEverythingAfterIt() async throws {
         let (disks, prepper, drive) = try await setUp()
         disks.eraseStatus = 1
@@ -452,6 +503,9 @@ final class Steps: @unchecked Sendable {
         #expect(VolumeName.problem(String(repeating: "🎬", count: 5), format: .exfat) == nil)
         #expect(VolumeName.problem(String(repeating: "🎬", count: 6), format: .exfat) != nil)
         #expect(VolumeName.problem("A/B", format: .apfs) != nil)
+        #expect(VolumeName.problem(String(repeating: "א", count: 32), format: .ntfs) == nil)
+        #expect(VolumeName.problem(String(repeating: "A", count: 33), format: .ntfs) != nil)
+        #expect(VolumeName.problem("A?B", format: .ntfs) != nil)
         #expect(VolumeName.problem("", format: nil) != nil)
         #expect(VolumeName.numbered("PROD", index: 1, count: 3) == "PROD_02")
         #expect(VolumeName.numbered("PROD", index: 0, count: 1) == "PROD")

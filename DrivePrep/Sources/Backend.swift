@@ -6,6 +6,9 @@ protocol Backend: Sendable {
     /// The drives never to touch. The same list the engine checks.
     var protected: ProtectedDrives { get }
     func drives() async -> [Drive]?   // nil: the drives could not be read
+    func formats() async -> [DiskFormat]
+    /// Changes as files are copied, which macOS doesn't tell anyone about.
+    func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64]
     func prepare(_ drive: Drive, options: PrepOptions,
                  progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult
     func speedTest(_ drive: Drive, bytes: Int64,
@@ -14,6 +17,11 @@ protocol Backend: Sendable {
     /// One volume, or everything on the drive that isn't mounted.
     func mount(_ drive: Drive, only volume: Volume.ID?) async throws
     func eject(_ drive: Drive) async throws
+}
+
+extension Backend {
+    func formats() async -> [DiskFormat] { DiskFormat.builtIn }
+    func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64] { [:] }
 }
 
 /// The real thing: every change to a drive goes through PrepKit.
@@ -28,6 +36,10 @@ struct LiveBackend: Backend {
     }
 
     func drives() async -> [Drive]? { try? await reader.drives() }
+
+    func formats() async -> [DiskFormat] { await reader.formats() }
+
+    func freeSpace(on drives: [Drive]) async -> [Volume.ID: Int64] { DriveReader.freeSpace(on: drives) }
 
     func prepare(_ drive: Drive, options: PrepOptions,
                  progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {
@@ -94,7 +106,7 @@ actor DemoBackend: Backend {
                                spotlightOff: false, fileLogOff: false)]),
     ].map { drive in
         var drive = drive
-        drive.link?.serial = "SERIAL-" + drive.id
+        drive.link?.serial = "S6WZNS0T10" + (["demo2": "4417P", "demo7": "2093K"][drive.id] ?? drive.id)
         return drive
     }
     /// What was on a drive when it was ejected, for mounting it again.
@@ -110,6 +122,9 @@ actor DemoBackend: Backend {
     ]
 
     func drives() async -> [Drive]? { list }
+
+    /// The Mac's own answer, so NTFS shows up in the demo exactly where it would in the app. Reaches no drive.
+    func formats() async -> [DiskFormat] { await DriveReader().formats() }
 
     func prepare(_ drive: Drive, options: PrepOptions,
                  progress: @escaping @Sendable (PrepStep) -> Void) async throws -> PrepResult {

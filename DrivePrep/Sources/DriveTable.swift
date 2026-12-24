@@ -11,6 +11,8 @@ enum Column {
     static let speed: CGFloat = 70
     static let status: CGFloat = 140
     static let gap: CGFloat = 14
+    /// More room before Status, so a speed doesn't read as part of it.
+    static let apart: CGFloat = 10
     static let margin: CGFloat = 20
     /// The list insets its rows by this much on its own.
     static let listInset: CGFloat = 8
@@ -76,10 +78,10 @@ struct DriveTable: View {
             Text("Spotlight").frame(width: Column.spotlight, alignment: .leading)
             Text("Write MB/s").frame(width: Column.speed, alignment: .trailing)
             Text("Read MB/s").frame(width: Column.speed, alignment: .trailing)
-            Text("Status").frame(width: Column.status, alignment: .leading)
+            Text("Status").frame(width: Column.status, alignment: .leading).padding(.leading, Column.apart)
         }
         .font(.subheadline.weight(.medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Signal(.detail))
         .padding(.horizontal, Column.margin)
         .frame(height: 32)
     }
@@ -175,11 +177,10 @@ struct DriveRow: View {
             if item.isProtected { lock } else { box }
             NameCell(item: item) { list.rename(item, to: $0) }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(item.isMounted || item.volume == nil ? 1 : 0.6)
             UsedCell(item: item).frame(width: Column.used, alignment: .leading)
             // With several volumes, format and Spotlight belong to each of them.
             Text(!item.volumeLines.isEmpty ? "" : item.format.isEmpty ? "None" : item.format)
-                .foregroundStyle(item.format.isEmpty ? .secondary : .primary)
+                .foregroundStyle(item.format.isEmpty ? Signal(.detail) : Signal(.primary))
                 .lineLimit(2)
                 .frame(width: Column.format, alignment: .leading)
             ConnectionCell(drive: item.drive).frame(width: Column.connection, alignment: .leading)
@@ -188,9 +189,15 @@ struct DriveRow: View {
             WriteCell(item: item).frame(width: Column.speed, alignment: .trailing)
             ReadCell(item: item).frame(width: Column.speed, alignment: .trailing)
             // Kept in a stack so the column holds its width when there is nothing to say.
-            ZStack(alignment: .leading) { Color.clear; StatusCell(item: item) { list.mount(item) } removeLeftover: { list.removeLeftover(item) } }.frame(width: Column.status)
+            ZStack(alignment: .leading) { Color.clear; StatusCell(item: item) { list.mount(item) } removeLeftover: { list.removeLeftover(item) } }.frame(width: Column.status).padding(.leading, Column.apart)
         }
-        .frame(height: 64)
+        .frame(height: hasTallStatus ? 80 : 64)
+    }
+
+    /// What failed, why, and a button.
+    private var hasTallStatus: Bool {
+        guard let trouble = item.trouble, !trouble.detail.isEmpty, !item.isProtected, !item.isBusy else { return false }
+        return item.canMount && !item.isMounted || item.isDenied || item.leftoverBytes != nil
     }
 }
 
@@ -204,15 +211,15 @@ struct NameCell: View {
         HStack(spacing: 12) {
             Image(systemName: "externaldrive.fill")
                 .font(.system(size: 22))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Signal(.detail))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 if item.volumeLines.isEmpty {
                     EditableName(name: item.name, canRename: item.isUsable && !item.isWorking, rename: rename)
                         .font(.system(size: 16, weight: .semibold))
-                    detail(item.drive.model)
+                    detail(item.modelWords)
                 } else {
-                    Text(item.drive.model).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                    Text(item.modelWords).font(.system(size: 16, weight: .semibold)).lineLimit(1)
                     detail("\(item.volumeLines.count) volumes")
                 }
             }
@@ -222,7 +229,7 @@ struct NameCell: View {
     private func detail(_ words: String) -> some View {
         Text(words)
             .font(.system(size: 12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Signal(.detail))
             .lineLimit(1)
             .help(item.drive.link?.serial.map { "Serial \($0)" } ?? "")
     }
@@ -247,20 +254,18 @@ struct EditableName: View {
                 .onExitCommand { finish(keeping: false) }
                 .onChange(of: isFocused) { _, focused in if !focused { finish(keeping: true) } }
         } else {
-            HStack(spacing: 6) {
+            HStack(spacing: 2) {
                 Text(name.isEmpty ? "No name" : name)
-                    .foregroundStyle(name.isEmpty ? .secondary : .primary)
+                    .foregroundStyle(name.isEmpty ? Signal(.detail) : Signal(.primary))
                     .lineLimit(1)
                 if canRename {
-                    Button("Rename", systemImage: "pencil") {
+                    SmallButton("Rename", "pencil", for: name) {
                         typed = name
                         isTyping = true
                         isFocused = true
                     }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
                     .fontWeight(.regular)
-                    .help("Rename")
+                    .padding(.vertical, -4)   // room to hit, without pushing the model down
                 }
             }
         }
@@ -289,7 +294,7 @@ struct VolumeLine: View {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.turn.down.right")
                     .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Signal(.detail))
                     .accessibilityHidden(true)
                 EditableName(name: isMain ? item.name : volume.name, canRename: isMain && item.isUsable && !item.isWorking,
                              rename: rename)
@@ -303,31 +308,30 @@ struct VolumeLine: View {
             ZStack(alignment: .leading) { Color.clear; SpotlightCell(volume: volume) }.frame(width: Column.spotlight)
             Color.clear.frame(width: Column.speed)
             Color.clear.frame(width: Column.speed)
-            ZStack(alignment: .leading) { Color.clear; status }.frame(width: Column.status)
+            ZStack(alignment: .leading) { Color.clear; status }.frame(width: Column.status).padding(.leading, Column.apart)
         }
-        .foregroundStyle(isMounted ? .primary : .secondary)
+        .foregroundStyle(Signal(isMounted ? .primary : .detail))
         .frame(height: 30)
     }
 
     private var used: String {
         let size = byteText(volume.size)
-        guard isMounted else { return size }
-        guard let bytes = volume.usedBytes else { return "Unreadable, \(size)" }
+        guard let bytes = volume.usedBytes else { return "Unread, \(size)" }
         if bytes > 100_000_000 { return "\(byteText(bytes)) of \(size)" }
-        return volume.isDenied ? "Unreadable, \(size)" : "Empty, \(size)"
+        return volume.isDenied ? "Unread, \(size)" : "Empty, \(size)"
     }
 
     @ViewBuilder private var status: some View {
         if volume.isDenied {
             Label("No access", systemImage: "hand.raised.fill").foregroundStyle(Signal(.warning))
         } else if isMounted {
-            Label("Mounted", systemImage: "checkmark").foregroundStyle(.secondary)
+            Label("Mounted", systemImage: "checkmark").foregroundStyle(Signal(.detail))
         } else if item.isMounting, item.mountingVolume == nil || item.mountingVolume == volume.id {
-            Text("Mounting").foregroundStyle(.secondary)
+            Text("Mounting").foregroundStyle(Signal(.detail))
         } else if item.isMounted, !item.isProtected {
-            Button("Mount", action: mount).controlSize(.small).disabled(item.isBusy)
+            RowButton("Mount", for: "Mount \(volume.name)", action: mount).disabled(item.isBusy)
         } else {
-            Text("Not mounted").foregroundStyle(.secondary)
+            Text("Not mounted").foregroundStyle(Signal(.detail))
         }
     }
 }
@@ -362,11 +366,11 @@ struct ConnectionCell: View {
         let parts = drive.connection.components(separatedBy: ", ")
         HStack(spacing: 8) {
             Image(systemName: drive.isSlowLink ? "tortoise.fill" : drive.link?.thunderbolt == true ? "bolt.fill" : "cable.connector")
-                .foregroundStyle(drive.isSlowLink ? AnyShapeStyle(Signal(.warning)) : AnyShapeStyle(.secondary))
+                .foregroundStyle(Signal(drive.isSlowLink ? .warning : .detail))
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(parts[0])
-                if parts.count > 1 { Text(parts[1]).font(.system(size: 12)).opacity(0.75) }
+                if parts.count > 1 { Text(parts[1]).font(.system(size: 12)) }
             }
             .foregroundStyle(Signal(drive.isSlowLink ? .warning : .primary))
         }
@@ -379,12 +383,21 @@ struct SpotlightCell: View {
     let volume: Volume?
 
     var body: some View {
+        cell.accessibilityElement(children: .ignore).accessibilityLabel(words)
+    }
+
+    private var words: String {
+        if volume?.spotlightIsOff == true { return "Spotlight off" }
+        return volume?.spotlightOff == nil || volume?.isDenied == true ? "Spotlight unknown" : "Spotlight on"
+    }
+
+    @ViewBuilder private var cell: some View {
         if volume?.spotlightIsOff == true {
             Label("Off", systemImage: "checkmark").foregroundStyle(Signal(.good))
         } else if volume?.isDenied != true, volume?.spotlightOff == false || volume?.fileLogOff == false {
             Text("On")
         } else {
-            Text("–").foregroundStyle(.tertiary).accessibilityLabel("Unknown")
+            Text("–").foregroundStyle(Signal(.detail))
         }
     }
 }
@@ -392,18 +405,20 @@ struct SpotlightCell: View {
 struct WriteCell: View {
     let item: DriveItem
 
+    private var words: String {
+        guard let speed = item.speed else { return "Write speed not tested" }
+        let drop = speed.slowdown.map { ", drops to \(Int($0.toMBps.rounded()))" } ?? ""
+        return "Write \(Int(speed.writeMBps.rounded())) megabytes per second\(drop)"
+    }
+
     var body: some View {
         VStack(alignment: .trailing, spacing: 1) {
             SpeedNumber(value: item.trace.map { $0.isReading ? $0.write.average : $0.now } ?? item.speed?.writeMBps,
                         isLive: item.trace?.isReading == false && item.trace?.now != nil)
-            if item.trace == nil, let drop = item.speed?.slowdown {
-                Label("\(Int(drop.toMBps.rounded()))", systemImage: "arrow.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .labelStyle(TightLabel())
-                    .foregroundStyle(Signal(.warning))
-                    .help("Drops to \(Int(drop.toMBps.rounded())) MB/s after \(byteText(drop.afterBytes))")
-            }
+            if item.trace == nil, let drop = item.speed?.slowdown { DropLabel(drop: drop) }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words)
     }
 }
 
@@ -411,8 +426,27 @@ struct ReadCell: View {
     let item: DriveItem
 
     var body: some View {
-        SpeedNumber(value: item.trace.map { $0.isReading ? $0.now : nil } ?? item.speed?.readMBps,
-                    isLive: item.trace?.isReading == true)
+        VStack(alignment: .trailing, spacing: 1) {
+            SpeedNumber(value: item.trace.map { $0.isReading ? $0.now : nil } ?? item.speed?.readMBps,
+                        isLive: item.trace?.isReading == true)
+            // Keeps this number level with the write speed next to it.
+            if item.trace == nil, let drop = item.speed?.slowdown { DropLabel(drop: drop).hidden() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.speed.map { "Read \(Int($0.readMBps.rounded())) megabytes per second" } ?? "Read speed not tested")
+    }
+}
+
+/// The speed it fell to during the test.
+struct DropLabel: View {
+    let drop: (afterBytes: Int64, toMBps: Double)
+
+    var body: some View {
+        Label("\(Int(drop.toMBps.rounded()))", systemImage: "arrow.down")
+            .font(.system(size: 12, weight: .semibold))
+            .labelStyle(TightLabel())
+            .foregroundStyle(Signal(.warning))
+            .help("Drops to \(Int(drop.toMBps.rounded())) MB/s after \(byteText(drop.afterBytes))")
     }
 }
 
@@ -425,10 +459,51 @@ struct SpeedNumber: View {
             Text("\(Int(value.rounded()))")
                 .font(.system(size: 18, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(Signal(isLive ? .accentColor : .primary))
+                .foregroundStyle(Signal(isLive ? .live : .primary))
         } else {
-            Text("–").foregroundStyle(.tertiary).accessibilityLabel("Not tested")
+            Text("–").foregroundStyle(Signal(.detail))
         }
+    }
+}
+
+/// An icon with room around it to hit.
+struct SmallButton: View {
+    let title: String
+    let symbol: String
+    let subject: String
+    let action: () -> Void
+
+    init(_ title: String, _ symbol: String, for subject: String, action: @escaping () -> Void) {
+        self.title = title; self.symbol = symbol; self.subject = subject; self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).frame(width: 24, height: 24).contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .help(title)
+        .accessibilityLabel(subject.isEmpty ? title : "\(title) \(subject)")
+    }
+}
+
+/// A button in a line. Spoken with the drive's name, and readable on the blue of a selected line.
+struct RowButton: View {
+    let title: String
+    let spoken: String
+    let action: () -> Void
+    /// Read here: inside the button it is always the standard one.
+    @Environment(\.backgroundProminence) private var prominence
+
+    init(_ title: String, for spoken: String, action: @escaping () -> Void) {
+        self.title = title; self.spoken = spoken; self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) { Text(title).foregroundStyle(prominence == .increased ? Color.white : .primary) }
+            .controlSize(.small)
+            .foregroundStyle(Color.primary)   // its fill would take the grey of the line it is in
+            .accessibilityLabel(spoken)
     }
 }
 
@@ -452,9 +527,9 @@ struct StatusCell: View {
                 .foregroundStyle(Color.primary)
                 .help(item.trouble?.detail ?? "")
         } else if item.isMounting, item.mountingVolume == nil {
-            Label("Mounting", systemImage: "externaldrive").foregroundStyle(.secondary)
+            Label("Mounting", systemImage: "externaldrive").foregroundStyle(Signal(.detail))
         } else if item.isEjecting {
-            Label("Ejecting", systemImage: "eject.fill").foregroundStyle(.secondary)
+            Label("Ejecting", systemImage: "eject.fill").foregroundStyle(Signal(.detail))
         } else if case .working(let step) = item.stage {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -462,7 +537,7 @@ struct StatusCell: View {
                         Text(step.words).fontWeight(.medium)
                         Spacer(minLength: 4)
                         if let left = item.trace?.secondsLeft, left > 5 {
-                            Text(timeText(left)).foregroundStyle(.secondary).monospacedDigit()
+                            Text(timeText(left)).foregroundStyle(Signal(.detail)).monospacedDigit()
                         }
                     }
                     .lineLimit(1)
@@ -472,20 +547,17 @@ struct StatusCell: View {
                     }
                 }
                 if item.canStop {
-                    Button("Stop", systemImage: "xmark.circle.fill") { item.work?.cancel() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .help("Stop")
+                    SmallButton("Stop", "xmark.circle.fill", for: item.title) { item.work?.cancel() }
                 }
             }
         } else if item.canMount, !item.isMounted {
             VStack(alignment: .leading, spacing: 5) {
                 if let trouble = item.trouble {
-                    message(trouble.title, "xmark.octagon.fill", .red).help(trouble.detail)
+                    failure(trouble)
                 } else {
-                    Text("Not mounted").foregroundStyle(.secondary)
+                    Text("Not mounted").foregroundStyle(Signal(.detail))
                 }
-                Button("Mount", action: mount).controlSize(.small)
+                RowButton("Mount", for: "Mount \(item.title)", action: mount)
             }
         } else if item.isDenied {
             VStack(alignment: .leading, spacing: 5) {
@@ -494,19 +566,19 @@ struct StatusCell: View {
                 } else {
                     outcome.lineLimit(1)
                 }
-                Button("Allow Access") { NSWorkspace.shared.open(Self.accessSettings) }.controlSize(.small)
+                RowButton("Allow Access", for: "Allow access to \(item.title)") { NSWorkspace.shared.open(Self.accessSettings) }
                     .help("Opens Privacy & Security, Files & Folders")
             }
         } else if item.isRemovingLeftover {
-            Label("Removing", systemImage: "trash").foregroundStyle(.secondary)
+            Label("Removing", systemImage: "trash").foregroundStyle(Signal(.detail))
         } else if let bytes = item.leftoverBytes {
             VStack(alignment: .leading, spacing: 5) {
                 if item.trouble == nil, item.stage == .resting {
-                    Text("\(byteText(bytes)) test file").foregroundStyle(.secondary)
+                    Text("\(byteText(bytes)) test file").foregroundStyle(Signal(.detail))
                 } else {
                     outcome.lineLimit(1)
                 }
-                Button("Remove Test File", action: removeLeftover).controlSize(.small)
+                RowButton("Remove Test File", for: "Remove test file from \(item.title)", action: removeLeftover)
                     .help("Left by an interrupted speed test, \(byteText(bytes))")
             }
         } else {
@@ -517,7 +589,7 @@ struct StatusCell: View {
     /// How the last job ended.
     @ViewBuilder private var outcome: some View {
         if let trouble = item.trouble {
-            message(trouble.title, "xmark.octagon.fill", .red).help(trouble.detail)
+            failure(trouble)
         } else if case .done(let what, let warnings) = item.stage {
             if let warning = warnings.first {
                 message(warning, "exclamationmark.triangle.fill", .warning).help(warnings.joined(separator: "\n"))
@@ -525,6 +597,17 @@ struct StatusCell: View {
                 message(what, "checkmark.circle.fill", .good)
             }
         }
+    }
+
+    /// What failed, and why in one line. All of it on hover.
+    private func failure(_ trouble: Trouble) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            message(trouble.title, "xmark.octagon.fill", .bad)
+            if !trouble.detail.isEmpty {
+                Text(trouble.detail).font(.system(size: 12)).foregroundStyle(Signal(.detail)).lineLimit(1)
+            }
+        }
+        .help(trouble.detail)
     }
 
     private func message(_ words: String, _ symbol: String, _ colour: Color) -> some View {
@@ -548,12 +631,18 @@ struct Signal: ShapeStyle {
     init(_ colour: Color) { self.colour = colour }
 
     func resolve(in environment: EnvironmentValues) -> Color {
-        environment.backgroundProminence == .increased ? .white : colour
+        environment.backgroundProminence != .increased ? colour : colour == .detail ? .white.opacity(0.9) : .white
     }
 }
 
 extension Color {
-    static let warning = Color(light: Color(red: 0.72, green: 0.36, blue: 0), dark: Color(red: 1, green: 0.68, blue: 0.25))
+    static let warning = Color(light: Color(red: 0.66, green: 0.32, blue: 0), dark: Color(red: 1, green: 0.68, blue: 0.25))
+    static let bad = Color(light: erase, dark: Color(red: 1, green: 0.45, blue: 0.42))
+    /// The red of a button with white words on it, light or dark.
+    static let erase = Color(red: 0.77, green: 0.12, blue: 0.12)
+    static let live = Color(light: Color(red: 0, green: 0.35, blue: 0.78), dark: Color(red: 0.42, green: 0.70, blue: 1))
+    /// Facts that come second. The system's own grey is too faint in sunlight.
+    static let detail = Color(light: Color(white: 0.35), dark: Color(white: 0.70))
     static let good = Color(light: Color(red: 0.08, green: 0.50, blue: 0.20), dark: Color(red: 0.32, green: 0.85, blue: 0.45))
 
     init(light: Color, dark: Color) {

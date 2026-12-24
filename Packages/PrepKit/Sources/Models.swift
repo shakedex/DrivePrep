@@ -44,6 +44,25 @@ public struct Drive: Identifiable, Hashable, Sendable {
         self.uuids = uuids; self.isFullyRead = isFullyRead
     }
 
+    /// Everything on the drive that could be read. APFS volumes that share a container each report the whole container.
+    public var usedBytes: Int64 {
+        var total: Int64 = 0
+        var containers: [String: Int64] = [:]
+        for volume in volumes {
+            let used = volume.usedBytes ?? 0
+            if volume.filesystem.lowercased().hasPrefix("apfs"), let end = volume.id.lastIndex(of: "s") {
+                let container = String(volume.id[..<end])
+                containers[container] = max(containers[container] ?? 0, used)
+            } else {
+                total += used
+            }
+        }
+        return total + containers.values.reduce(0, +)
+    }
+
+    /// Below this it holds no files: an empty volume still takes a few megabytes.
+    public static let emptyLimit: Int64 = 100_000_000
+
     public var identity: DriveIdentity { DriveIdentity(size: size, serial: link?.serial, uuids: uuids) }
 
     /// "USB 3.2, 10 Gb/s", "Thunderbolt", "USB 2, 480 Mb/s"
@@ -98,6 +117,8 @@ public struct Link: Hashable, Sendable {
 
 public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
     case exfat, apfs, hfs
+    /// Only on a Mac with Paragon's driver. macOS by itself can't create or write it.
+    case ntfs
     public var id: String { rawValue }
 
     public var label: String {
@@ -105,14 +126,19 @@ public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
         case .exfat: "exFAT"
         case .apfs: "APFS"
         case .hfs: "Mac OS Extended"
+        case .ntfs: "NTFS"
         }
     }
+
+    /// What every Mac can create.
+    public static let builtIn: [DiskFormat] = [.exfat, .apfs, .hfs]
 
     var diskutilName: String {
         switch self {
         case .exfat: "ExFAT"
         case .apfs: "APFS"
         case .hfs: "JHFS+"
+        case .ntfs: "UFSD_NTFS"
         }
     }
 
@@ -123,6 +149,7 @@ public enum DiskFormat: String, CaseIterable, Sendable, Codable, Identifiable {
         case .exfat: return f == "exfat"
         case .apfs: return f.hasPrefix("apfs")
         case .hfs: return f.contains("mac os extended") || f.hasPrefix("hfs")
+        case .ntfs: return f.contains("ntfs")   // "NTFS" from macOS, "UFSD_NTFS" from Paragon
         }
     }
 }
@@ -195,11 +222,13 @@ public enum PrepError: LocalizedError, Equatable {
     case noAccess
     case readOnly
     case notEnoughSpace
+    case moreThanShown            // files arrived after the person looked
     case inUse
     case protected                // on the list of drives never to touch
     case protectedListUnreadable
     case cannotIdentify
     case notFullyRead
+    case cannotCreate(DiskFormat) // its driver isn't on this Mac
     case notFinished(String, log: String = "")   // erased, but something after that failed
     case commandFailed(String, log: String = "") // log: the command and all it said
 
@@ -210,13 +239,15 @@ public enum PrepError: LocalizedError, Equatable {
         case .badName(let why): why
         case .notMounted: "No mounted volume"
         case .noAccess: "macOS doesn’t let DrivePrep use this volume"
+        case .moreThanShown: "New files on it"
         case .readOnly: "Volume is read-only"
         case .notEnoughSpace: "Not enough free space for the speed test"
-        case .inUse: "Something is still using it"
+        case .inUse: "Still in use"
         case .protected: "This drive is protected"
         case .protectedListUnreadable: "The list of protected drives can’t be read"
         case .cannotIdentify: "It has no serial number and no volume to recognise it by"
         case .notFullyRead: "Part of it can’t be read"
+        case .cannotCreate(let format): "This Mac can’t create \(format.label)"
         case .notFinished(let why, _): why
         case .commandFailed(let why, _): why
         }

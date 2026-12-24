@@ -23,6 +23,15 @@ public struct DriveReader: Sendable {
         return result
     }
 
+    /// The formats this Mac can create. If the list can't be read, only the ones every Mac has.
+    public func formats() async -> [DiskFormat] {
+        guard let output = try? await runner.run(Self.diskutil, ["listFilesystems", "-plist"]), output.status == 0,
+              let list = try? PropertyListSerialization.propertyList(from: output.stdout, format: nil) as? [[String: Any]]
+        else { return DiskFormat.builtIn }
+        let hasDriver = list.contains { $0["Personality"] as? String == DiskFormat.ntfs.diskutilName }
+        return DiskFormat.builtIn + (hasDriver ? [.ntfs] : [])
+    }
+
     /// Reads one drive again, fresh. Throws when it is not a drive we may touch.
     public func drive(_ id: String) async throws -> Drive {
         let external = try await plist(["list", "-plist", "external", "physical"])
@@ -125,6 +134,17 @@ public struct DriveReader: Sendable {
         return Drive(id: id, model: model, mediaName: media, size: Self.int(info["Size"]) ?? 0,
                      bus: info["BusProtocol"] as? String ?? "", link: links.link(forDisk: id), volumes: volumes,
                      uuids: uuids, isFullyRead: isFullyRead)
+    }
+
+    /// Free space on every mounted volume. Quick, and wakes nothing.
+    public static func freeSpace(on drives: [Drive]) -> [Volume.ID: Int64] {
+        var free: [Volume.ID: Int64] = [:]
+        for volume in drives.flatMap(\.volumes) {
+            var facts = statfs()
+            guard let mount = volume.mountPoint, statfs(mount, &facts) == 0 else { continue }
+            free[volume.id] = Int64(facts.f_bfree) * Int64(facts.f_bsize)
+        }
+        return free
     }
 
     /// Opening the top folder is what macOS asks the person about. It waits for their answer.

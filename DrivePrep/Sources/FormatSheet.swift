@@ -6,6 +6,8 @@ struct FormatSheet: View {
     @Bindable var list: DriveList
     @State private var items: [DriveItem]
     @State private var names: [DriveItem.ID: String]
+    /// The drives were read again since this opened, so the amounts are from now.
+    @State private var isFresh = false
     @Environment(\.dismiss) private var dismiss
 
     init(list: DriveList, items: [DriveItem]) {
@@ -46,7 +48,7 @@ struct FormatSheet: View {
 
             HStack(spacing: 24) {
                 Picker(selection: $list.recipe.format) {
-                    ForEach(DiskFormat.allCases) { Text($0.label).tag($0) }
+                    ForEach(formats) { Text($0.label).tag($0) }
                 } label: {
                     Label("Format", systemImage: "internaldrive")
                 }
@@ -64,40 +66,50 @@ struct FormatSheet: View {
                     for item in here { list.erase(item, name: names[item.id] ?? "") }
                     dismiss()
                 } label: {
-                    Label(here.count == 1 ? "Erase \(here[0].title)" : "Erase \(here.count) Drives", systemImage: "eraser.fill")
+                    Label(here.count == 1 ? "Erase \(here[0].eraseTitle)" : "Erase \(here.count) Drives", systemImage: "eraser.fill")
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .disabled(here.isEmpty || here.contains { problem(for: $0) != nil })
+                .tint(.erase)
+                .disabled(!isFresh || here.isEmpty || here.contains { problem(for: $0) != nil })
             }
             .controlSize(.large)
         }
         .padding(24)
         .frame(width: 620)
+        .task {
+            await list.findFormats()
+            await list.look()
+            isFresh = true
+        }
         .onChange(of: here.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
     }
 
     private func row(_ item: DriveItem) -> some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(([item.volumeName] + item.otherVolumes).filter { !$0.isEmpty }.joined(separator: ", "))
+                let volumes = ([item.volumeName] + item.otherVolumes).filter { !$0.isEmpty }.joined(separator: ", ")
+                Text(volumes.isEmpty ? "No name" : volumes)
                     .fontWeight(.semibold)
-                Text("\(item.drive.model), \(byteText(item.drive.size))").font(.callout).foregroundStyle(.secondary)
+                    .foregroundStyle(volumes.isEmpty ? Color.detail : .primary)
+                Text("\(item.modelWords), \(byteText(item.drive.size))").font(.callout).foregroundStyle(Color.detail)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(contents(of: item))
-                .fontWeight(item.isEmpty ? .regular : .semibold)
-                .foregroundStyle(item.isEmpty || item.drive.volumes.isEmpty ? Color.secondary : .red)
+                .fontWeight(item.isEmpty || holdsNoVolumes(item) ? .regular : .semibold)
+                .foregroundStyle(item.isEmpty || holdsNoVolumes(item) ? Color.detail : .bad)
                 .monospacedDigit()
+                .multilineTextAlignment(.trailing)
                 .frame(width: 92, alignment: .trailing)
-            Image(systemName: "arrow.right").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: "arrow.right").foregroundStyle(Color.detail).accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 TextField("New name", text: Binding { names[item.id] ?? "" } set: { names[item.id] = $0 })
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 14, weight: .medium))
+                    .accessibilityLabel("New name for \(item.title)")
+                    .accessibilityHint(problem(for: item) ?? "")
                 if let problem = problem(for: item) {
                     Text(problem).font(.callout).foregroundStyle(Color.warning)
                 }
@@ -108,11 +120,15 @@ struct FormatSheet: View {
     }
 
     private func contents(of item: DriveItem) -> String {
-        if item.hasFiles { return byteText(item.usedBytes) }
+        if item.hasFiles { return byteText(item.usedBytes) + (item.hasUnread ? "\n+ unread" : "") }
         if item.isEmpty { return "Empty" }
-        if item.drive.volumes.isEmpty { return "Blank" }
-        return item.isMounted ? "Unreadable" : "Not mounted"
+        return holdsNoVolumes(item) ? "No volumes" : "Unread"
     }
+
+    /// Until the Mac has answered, the remembered format stays in the menu.
+    private var formats: [DiskFormat] { DiskFormat.allCases.filter { list.formats.contains($0) || !isFresh && $0 == list.recipe.format } }
+
+    private func holdsNoVolumes(_ item: DriveItem) -> Bool { item.drive.volumes.isEmpty && item.drive.isFullyRead }
 
     private func problem(for item: DriveItem) -> String? {
         let name = (names[item.id] ?? "").trimmingCharacters(in: .whitespaces)
@@ -133,16 +149,16 @@ struct FolderList: View {
     @FocusState private var typingIn: Folder.ID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 4) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 9) {
+                VStack(alignment: .leading, spacing: 4) {
                     FolderRows(folders: $list.folders, depth: 0, typingIn: $typingIn)
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: 180)
             .fixedSize(horizontal: false, vertical: true)
-            Button("New Folder", systemImage: "folder.badge.plus") {
+            Button("New Folder", systemImage: "plus") {
                 let new = Folder(name: "")
                 list.folders.append(new)
                 typingIn = new.id
@@ -153,6 +169,8 @@ struct FolderList: View {
                     .help("The saved folders file can’t be read, so it is left alone")
             }
         }
+        // Opening it would otherwise put the cursor in the first name, where a stray key replaces it.
+        .onAppear { Task { typingIn = nil } }
     }
 }
 
@@ -163,28 +181,24 @@ struct FolderRows: View {
 
     var body: some View {
         ForEach($folders) { $folder in
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Image(systemName: "folder.fill").foregroundStyle(.tint)
                     TextField("Name", text: $folder.name)
                         .textFieldStyle(.plain)
                         .focused(typingIn, equals: folder.id)
-                    Button("Add a folder inside", systemImage: "folder.badge.plus") {
+                    SmallButton("Add a folder inside", "plus", for: folder.name) {
                         let new = Folder(name: "")
                         folder.children.append(new)
                         typingIn.wrappedValue = new.id
                     }
-                    .help("Add a folder inside")
-                    Button("Remove", systemImage: "trash") {
+                    SmallButton("Remove", "trash", for: folder.name) {
                         let id = folder.id
                         typingIn.wrappedValue = nil
                         // After this click is over, so the row being removed isn't still in use.
                         Task { folders.removeAll { $0.id == id } }
                     }
-                    .help("Remove")
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
                 .padding(.leading, CGFloat(depth) * 22)
                 FolderRows(folders: $folder.children, depth: depth + 1, typingIn: typingIn)
             }

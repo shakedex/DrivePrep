@@ -24,9 +24,9 @@ struct MainView: View {
         .navigationTitle(list.isDemo ? "DrivePrep Demo" : "DrivePrep")
         .navigationSubtitle(subtitle)
         .toolbar { tools }
-        // Back from System Settings, perhaps with access.
+        // Files may have been copied, or access allowed.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if list.drives.contains(where: \.isDenied) { list.lookSoon() }
+            list.lookSoon()
         }
         .sheet(isPresented: $list.isFormatting) { FormatSheet(list: list, items: list.free) }
     }
@@ -40,10 +40,9 @@ struct MainView: View {
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button("Format", systemImage: "eraser.fill") { list.isFormatting = true }
-                .buttonStyle(.glassProminent)
-                .labelStyle(.titleAndIcon)
-                .disabled(list.free.isEmpty)
+            // Prominent only when it would do something: greyed out, the blue one is the brightest thing here.
+            let format = Button("Format", systemImage: "eraser.fill") { list.isFormatting = true }.labelStyle(.titleAndIcon)
+            if list.free.isEmpty { format.disabled(true) } else { format.buttonStyle(.glassProminent) }
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
@@ -56,7 +55,7 @@ struct MainView: View {
                 .popover(isPresented: $list.isAddingFolders, arrowEdge: .bottom) {
                     FoldersPanel(list: list) { list.isAddingFolders = false }
                 }
-            Menu("Speed Test", systemImage: "gauge.with.needle") {
+            Menu("Speed Test", systemImage: "gauge.with.needle.fill") {
                 SpeedTestSizes(list: list)
             }
             .labelStyle(.titleAndIcon)
@@ -70,9 +69,14 @@ struct MainView: View {
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button("Protect", systemImage: "lock.fill") { list.protect() }
-                .labelStyle(.titleAndIcon)
-                .disabled(list.free.isEmpty)
+            if let locked = list.unlockable {
+                Button("Unprotect", systemImage: "lock.open.fill") { list.unlocking = locked }
+                    .labelStyle(.titleAndIcon)
+            } else {
+                Button("Protect", systemImage: "lock.fill") { list.protect() }
+                    .labelStyle(.titleAndIcon)
+                    .disabled(list.free.isEmpty)
+            }
         }
     }
 }
@@ -89,8 +93,7 @@ struct FoldersPanel: View {
                 list.addFolders()
                 close()
             } label: {
-                Label(list.usable.count == 1 ? "Add to \(list.usable[0].title)" : "Add to \(list.usable.count) Drives",
-                      systemImage: "folder.badge.plus")
+                Text(list.usable.count == 1 ? "Add to \(list.usable[0].title)" : "Add to \(list.usable.count) Drives")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
