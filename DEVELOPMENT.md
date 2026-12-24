@@ -14,7 +14,7 @@ Requires macOS 26+, Apple silicon and Xcode. The only third-party package is Spa
 | `./scripts/release.sh --publish` | The same, then creates the GitHub release. Owner only |
 | `./scripts/test-update.sh` | A demo copy updates itself from a feed on this Mac, and refuses a changed feed |
 | `open --env DRIVEPREP_DEMO=1 dist/DrivePrep.app` | Launches with `DemoBackend`. Touches no drive, saves no settings |
-| `./art/render.py` | Redraws `docs/images/*.png` and `DrivePrep/Resources/AppIcon.icns` |
+| `./art/render.py` | Redraws the images in `docs/images` that are not screenshots |
 
 Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil` or `mdutil` against a real drive.
 
@@ -57,7 +57,7 @@ Agents: never launch the app without `DRIVEPREP_DEMO=1`, and never run `diskutil
 | --- | --- | --- |
 | New action on a drive | `Prepper` (call `verified` first), `Backend`, both backends, `DriveList`, `MainView`, `DriveCommands` | `PrepperTests`, a protected-drive case in `ProtectedDrivesTests` |
 | New disk format | `DiskFormat` in `Models.swift`, `VolumeName.problem` | `PrepperTests` |
-| New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, `art/pictures.html` |
+| New table column | `Column`, header, `DriveRow.main` and `VolumeLine` in `DriveTable.swift` | Minimum window width in `DrivePrepApp.swift`, the screenshots |
 | New check after an action | `Prepper.problems` | Status table in `README.md` |
 | New error | `PrepError` and its `errorDescription`. `log` carries a failed command into Copy Details | Status table in `README.md` |
 | Speed test sizes | `DriveList.testSizes` | `README.md` |
@@ -171,12 +171,12 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 
 ## Images and icon
 
-Source: `art/pictures.html`, with one entry per image in the `pictures` object. Preview one with `pictures.html?picture=window&theme=dark`. The `window` and `format` images are drawings of the UI, not screenshots. Update them when `DriveTable`, `MainView` or `FormatSheet` changes.
-
-- `art/icon-layers/*.svg`: the app icon in three 1024 px layers, bottom to top: background, cable, drive. The drive covers the plug's metal tip: the plug is fully inserted. No shadows, because Icon Composer adds them. `icon`, `banner` and `social` use the same files.
+- `DrivePrep/Resources/AppIcon.icon`: the app icon. Edit it in Icon Composer, and check the cable tick in all six styles and at 16 px. `build-app.sh` compiles it. The drive covers the plug's metal tip: the plug is fully inserted.
+- `window-*.png` and `format-*.png` in `docs/images`: screenshots of the demo, light and dark. Take them again when `DriveTable`, `MainView` or `FormatSheet` changes: `screencapture -x -l<window id>` keeps the shadow. Use a Retina screen if you have one.
+- `art/pictures.html`: every other image, one entry each in the `pictures` object. `banner` and `social` use the icon's drive and cable. Preview one with `pictures.html?picture=cable&theme=dark`.
 - Brand colours: cable `#ff5b1a`, drive `#4b515b` to `#1c1f25`, background `#f4f6f8` to `#c9d0d8`. Font: Archivo.
 - `docs/images/social.png`: GitHub social preview, uploaded by hand in the repository settings
-- `render.py` needs `pip install playwright pillow && playwright install chromium`
+- `render.py` needs `pip install playwright && playwright install chromium`
 
 ## Issues, branches and pull requests
 
