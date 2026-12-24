@@ -1,18 +1,6 @@
-// The page works without any of this: the download links already point at a disk image.
+// The page works without any of this.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dark = matchMedia('(prefers-color-scheme: dark)');
-
-// Point the download links at the newest version.
-const releases = 'https://github.com/shakedex/DrivePrep/releases/download/';
-fetch('https://api.github.com/repos/shakedex/DrivePrep/releases/latest')
-  .then(reply => reply.ok ? reply.json() : Promise.reject(reply.status))
-  .then(({ tag_name, assets }) => {
-    const image = assets.find(file => file.name.endsWith('.dmg'))?.browser_download_url;
-    if (!image?.startsWith(releases)) return;
-    document.querySelectorAll('[data-download]').forEach(link => { link.href = image; });
-    document.querySelector('[data-version]').textContent = tag_name.replace(/^v/, '');
-  })
-  .catch(() => {});
 
 // A disk image is no use on a phone, so offer to pass the page on.
 const send = document.querySelector('.send');
@@ -36,7 +24,7 @@ const film = document.createElement('video');
 film.muted = true;
 film.playsInline = true;
 film.setAttribute('aria-hidden', 'true');
-const load = () => { film.src = `img/format-${dark.matches ? 'dark' : 'light'}.mp4`; };
+const load = () => { film.src = `/img/format-${dark.matches ? 'dark' : 'light'}.mp4`; };
 // On a phone only part of the window fits: first the sheet, then the drives turning Ready.
 const show = x => view.scrollTo({ left: x * view.scrollWidth - view.clientWidth / 2, behavior: still ? 'auto' : 'smooth' });
 // Arrow keys can move it too, where there is something to move.

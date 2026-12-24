@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Makes the signed, notarized disk image and the update feed in dist/release.
 #   ./scripts/release.sh             rehearsal: everything except publishing
-#   ./scripts/release.sh --publish   also creates the GitHub release
+#   ./scripts/release.sh --publish   also creates the GitHub release, and updates the website once it is online
 # The version is the top heading of CHANGELOG.md. While that says Unreleased, a rehearsal uses the next free one.
 # Needs on this Mac: a Developer ID Application certificate, the notarytool profile below, and Sparkle's key in the keychain.
 set -e
@@ -9,6 +9,7 @@ cd "${0:A:h}/.."
 repo=shakedex/DrivePrep
 team=N67345KMS8
 notary=${NOTARY_PROFILE:-luna-notary}
+website=off   # on: publishing a release also puts the new version on the website
 stop() { echo "✘ $1" >&2; exit 1 }
 step() { echo "• $1" }
 
@@ -118,3 +119,10 @@ gh release edit $tag -R $repo --draft=false --latest
 curl -sfL https://github.com/$repo/releases/latest/download/appcast.xml | cmp - $out/feed/appcast.xml \
     || stop "Published, but the update feed is not the new one yet. Check it again in a minute"
 step "Published: https://github.com/$repo/releases/tag/$tag"
+
+if [[ $website == on ]]; then
+    # The build reads the release from GitHub and stops if that is not the one just published.
+    (cd site && bun install --frozen-lockfile && RELEASE=$version GITHUB_TOKEN=$(gh auth token) bun run deploy) > $out/website.log 2>&1 \
+        || { tail -20 $out/website.log; stop "The release is out, but the website still offers the one before. Update it with: cd site && bun run deploy" }
+    step "Website offers $version"
+fi

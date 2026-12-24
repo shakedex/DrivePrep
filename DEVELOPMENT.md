@@ -178,15 +178,24 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 
 ## Website
 
-`site/` is the public page: plain HTML, CSS and one script, no build step. Look at it with
-`python3 -m http.server -d site`.
+`site/` is the public page, a static Astro site for Cloudflare. It needs [Bun](https://bun.sh) and Node 22.23 or later.
 
-- **Download buttons** link straight to a disk image. `script.js` asks GitHub for the latest release and points them at
-  its `.dmg`. If that fails, the link in `index.html` still downloads a real version, and the app then updates itself.
-- **Pictures and films** in `site/img` are the demo at double resolution, light and dark. Retake them together with the
+| In `site/` | |
+| --- | --- |
+| `bun install` | Install what it needs |
+| `bun run dev` | Look at it while working |
+| `bun test` | Test how the release is read |
+| `bun run build` | Build into `site/dist` |
+| `bun run deploy` | Build it and put it online |
+
+- **Download buttons and version** come from the latest GitHub release, read by `src/lib/release.ts` during the build. If
+  GitHub does not answer or the release has no disk image, the build stops and the page that is online stays.
+- **A new release** updates the page when `website=on` in `release.sh`. It is off until the site is online.
+- **Taking a release back** needs a `bun run deploy` too, or the buttons keep pointing at the deleted file.
+- **Pictures and films** in `site/public/img` are the demo at double resolution, light and dark. Retake them together with the
   screenshots in `docs/images`.
 - **The cables** are drawn to scale: 1 TB at 480 Mb/s and at 10 Gb/s, plug included.
-- The address is in the `canonical` and `og:` tags of `index.html`.
+- **The address** is in `astro.config.mjs` and `wrangler.jsonc`.
 
 ## Images and icon
 

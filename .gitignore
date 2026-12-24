@@ -3,3 +3,6 @@
 .swiftpm/
 dist/
 xcuserdata/
+node_modules/
+.astro/
+.wrangler/

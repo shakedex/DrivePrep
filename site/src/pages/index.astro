@@ -1,3 +1,9 @@
+---
+import '../style.css';
+import { latestRelease } from '../lib/release';
+
+const { version, image } = await latestRelease();
+---
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,13 +11,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DrivePrep: format, name and speed-test drives before you offload</title>
 <meta name="description" content="Format, name and speed-test a whole stack of drives before you offload. Free for Mac.">
-<link rel="canonical" href="https://driveprep.shaked.co/">
+<link rel="canonical" href={Astro.site}>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DrivePrep">
-<meta property="og:url" content="https://driveprep.shaked.co/">
+<meta property="og:url" content={Astro.site}>
 <meta property="og:title" content="DrivePrep: prep every drive in one go">
 <meta property="og:description" content="Format, name and speed-test a whole stack of drives before you offload. Free for Mac.">
-<meta property="og:image" content="https://driveprep.shaked.co/img/social.png">
+<meta property="og:image" content={new URL('/img/social.png', Astro.site)}>
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="DrivePrep. Format, name and speed-test drives before you offload">
@@ -19,17 +25,15 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#dbe0e6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1f25" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="img/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="preload" href="fonts/Archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script src="script.js" defer></script>
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/Archivo.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top wrap">
-  <a class="brand" href="#main"><img src="img/icon.png" alt="" width="40" height="40">DrivePrep</a>
+  <a class="brand" href="#main"><img src="/img/icon.png" alt="" width="40" height="40">DrivePrep</a>
   <nav aria-label="Page">
     <a href="#format">Format</a>
     <a href="#speed">Speed</a>
@@ -44,7 +48,7 @@
     <div class="lead">
       <p>Format, name and <span class="whole">speed-test</span> a whole stack of drives before you offload.</p>
       <div class="get">
-        <a class="button" data-download href="https://github.com/shakedex/DrivePrep/releases/download/v2026.12.0/DrivePrep-2026.12.0.dmg">Download for Mac</a>
+        <a class="button" href={image}>Download for Mac</a>
         <button class="send" type="button" hidden>Send the link to your Mac</button>
         <p class="needs">Free beta for Apple silicon, macOS 26 or later</p>
       </div>
@@ -53,10 +57,10 @@
       <div class="window" role="group" aria-label="The DrivePrep window">
         <div class="screen">
           <picture>
-            <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="img/ready-dark.webp">
-            <source media="(prefers-reduced-motion: reduce)" srcset="img/ready-light.webp">
-            <source media="(prefers-color-scheme: dark)" srcset="img/before-dark.webp">
-            <img src="img/before-light.webp" width="2320" height="1208" fetchpriority="high" alt="Three drives are named PROD_01, PROD_02 and PROD_03, formatted together, and end up marked Ready. A drive called MY_FILES stays protected.">
+            <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="/img/ready-dark.webp">
+            <source media="(prefers-reduced-motion: reduce)" srcset="/img/ready-light.webp">
+            <source media="(prefers-color-scheme: dark)" srcset="/img/before-dark.webp">
+            <img src="/img/before-light.webp" width="2320" height="1208" fetchpriority="high" alt="Three drives are named PROD_01, PROD_02 and PROD_03, formatted together, and end up marked Ready. A drive called MY_FILES stays protected.">
           </picture>
         </div>
       </div>
@@ -75,8 +79,8 @@
           <li>Your folders on every drive</li>
         </ul>
         <picture class="sheet">
-          <source media="(prefers-color-scheme: dark)" srcset="img/sheet-dark.webp">
-          <img src="img/sheet-light.webp" width="1240" height="941" loading="lazy" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The button says Erase 3 Drives.">
+          <source media="(prefers-color-scheme: dark)" srcset="/img/sheet-dark.webp">
+          <img src="/img/sheet-light.webp" width="1240" height="941" loading="lazy" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The button says Erase 3 Drives.">
         </picture>
       </div>
     </div>
@@ -110,10 +114,10 @@
         <div class="low"><b>240 MB/s</b><span>after that</span></div>
       </div>
       <picture class="strip">
-        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="img/speed-dark-small.webp" width="1140" height="448">
-        <source media="(prefers-color-scheme: dark)" srcset="img/speed-dark.webp">
-        <source media="(max-width: 700px)" srcset="img/speed-light-small.webp" width="1140" height="448">
-        <img src="img/speed-light.webp" width="2320" height="448" loading="lazy" alt="Three tested drives in the app. PROD_01 writes at 372 MB/s and drops to 240. PROD_02 is on USB 2, in orange, and writes at 38. PROD_03 is on Thunderbolt and writes at 2,140.">
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="/img/speed-dark-small.webp" width="1140" height="448">
+        <source media="(prefers-color-scheme: dark)" srcset="/img/speed-dark.webp">
+        <source media="(max-width: 700px)" srcset="/img/speed-light-small.webp" width="1140" height="448">
+        <img src="/img/speed-light.webp" width="2320" height="448" loading="lazy" alt="Three tested drives in the app. PROD_01 writes at 372 MB/s and drops to 240. PROD_02 is on USB 2, in orange, and writes at 38. PROD_03 is on Thunderbolt and writes at 2,140.">
       </picture>
     </div>
   </section>
@@ -123,10 +127,10 @@
       <h2 id="protect-title">Lock what nobody should touch</h2>
       <p class="intro">DrivePrep won’t erase, rename or write to a protected drive.</p>
       <picture class="strip">
-        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="img/protect-dark-small.webp" width="1160" height="122">
-        <source media="(prefers-color-scheme: dark)" srcset="img/protect-dark.webp">
-        <source media="(max-width: 700px)" srcset="img/protect-light-small.webp" width="1160" height="122">
-        <img src="img/protect-light.webp" width="2320" height="122" loading="lazy" alt="A drive called MY_FILES in the app, with a lock where the checkbox would be and the word Protected.">
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="/img/protect-dark-small.webp" width="1160" height="122">
+        <source media="(prefers-color-scheme: dark)" srcset="/img/protect-dark.webp">
+        <source media="(max-width: 700px)" srcset="/img/protect-light-small.webp" width="1160" height="122">
+        <img src="/img/protect-light.webp" width="2320" height="122" loading="lazy" alt="A drive called MY_FILES in the app, with a lock where the checkbox would be and the word Protected.">
       </picture>
     </div>
   </section>
@@ -135,8 +139,8 @@
     <div class="wrap">
       <h2 id="download-title">Get DrivePrep</h2>
       <div class="get">
-        <a class="button" data-download href="https://github.com/shakedex/DrivePrep/releases/download/v2026.12.0/DrivePrep-2026.12.0.dmg">Download for Mac</a>
-        <p class="needs">Free, version <span data-version>2026.12.0</span><br>Apple silicon, macOS 26 or later</p>
+        <a class="button" href={image}>Download for Mac</a>
+        <p class="needs">Free, version {version}<br>Apple silicon, macOS 26 or later</p>
         <p class="needs">It’s a beta, so try it on an empty drive first.</p>
       </div>
     </div>
@@ -170,5 +174,6 @@
     <g id="n-slow"><use href="#q-slow" class="edge"/><use href="#q-slow" class="skin"/><use href="#q-slow" class="shine"/><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g>
   </defs>
 </svg>
+<script src="../script.js"></script>
 </body>
 </html>
