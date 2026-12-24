@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DrivePrep: format, name and speed-test drives before you offload</title>
-<meta name="description" content="A free Mac app for DITs and camera assistants. Format and number a stack of external drives in one go, turn off Spotlight, add your folders and test the speed.">
+<meta name="description" content="Format, name and speed-test a whole stack of drives before you offload. Free for Mac.">
 <link rel="canonical" href="https://driveprep.shaked.co/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DrivePrep">
 <meta property="og:url" content="https://driveprep.shaked.co/">
 <meta property="og:title" content="DrivePrep: prep every drive in one go">
-<meta property="og:description" content="A free Mac app that formats, names and speed-tests your external drives before the footage goes on them.">
+<meta property="og:description" content="Format, name and speed-test a whole stack of drives before you offload. Free for Mac.">
 <meta property="og:image" content="https://driveprep.shaked.co/img/social.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -42,11 +42,11 @@
   <section class="hero wrap" aria-labelledby="title">
     <h1 id="title">Prep every drive in one go</h1>
     <div class="lead">
-      <p>DrivePrep is a free Mac app that formats, names and <span class="whole">speed-tests</span> your external drives before the footage goes on them.</p>
+      <p>Format, name and <span class="whole">speed-test</span> a whole stack of drives before you offload.</p>
       <div class="get">
         <a class="button" data-download href="https://github.com/shakedex/DrivePrep/releases/download/v2026.12.0/DrivePrep-2026.12.0.dmg">Download for Mac</a>
         <button class="send" type="button" hidden>Send the link to your Mac</button>
-        <p class="needs">Free public beta. Needs Apple silicon and macOS 26 or later.</p>
+        <p class="needs">Free beta for Apple silicon, macOS 26 or later</p>
       </div>
     </div>
     <figure class="film">
@@ -68,15 +68,12 @@
     <div class="wrap">
       <h2 id="format-title">Name one. Number the rest.</h2>
       <div class="split">
-        <div class="text">
-          <p>Select the drives, name the first and click Number. You see what’s on each drive, in red, before you erase it.</p>
-          <dl>
-            <div><dt>Format</dt><dd>exFAT for Mac and Windows. APFS or Mac OS Extended for Macs only. NTFS is experimental and needs Paragon’s driver.</dd></div>
-            <div><dt>Spotlight off</dt><dd>Your Mac won’t start indexing a drive while you copy to it.</dd></div>
-            <div><dt>Folders</dt><dd>Set up your folders once and put them on every drive.</dd></div>
-            <div><dt>Ready</dt><dd>You only see it after the drive was read again and everything you asked for is there.</dd></div>
-          </dl>
-        </div>
+        <ul>
+          <li>exFAT, APFS or Mac OS Extended</li>
+          <li>NTFS with Paragon’s driver <small>Experimental</small></li>
+          <li>Spotlight off</li>
+          <li>Your folders on every drive</li>
+        </ul>
         <picture class="sheet">
           <source media="(prefers-color-scheme: dark)" srcset="img/sheet-dark.webp">
           <img src="img/sheet-light.webp" width="1240" height="941" loading="lazy" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The button says Erase 3 Drives.">
@@ -88,17 +85,17 @@
   <section class="cable" id="speed" aria-labelledby="cable-title">
     <div class="wrap">
       <h2 id="cable-title">The wrong cable costs you hours</h2>
-      <p class="intro">Two USB-C cables can look the same when one is 20 times slower. DrivePrep shows how each drive is connected, and turns it orange when it’s slow.</p>
+      <p class="intro">DrivePrep shows slow connections in orange.</p>
       <div class="race">
         <div class="run fast">
           <svg class="wide" viewBox="0 -24 1360 48" aria-hidden="true"><use href="#c-fast"/></svg>
           <svg class="narrow" viewBox="0 -14 350 28" aria-hidden="true"><use href="#n-fast"/></svg>
-          <p><strong>13 min</strong> <span>for 1 TB over USB 3.2, at best</span></p>
+          <p><strong>13 min</strong> <span>1 TB over USB 3.2</span></p>
         </div>
         <div class="run slow">
           <svg class="wide" viewBox="0 -24 1360 224" aria-hidden="true"><use href="#c-slow"/></svg>
           <svg class="narrow" viewBox="0 -14 350 198" aria-hidden="true"><use href="#n-slow"/></svg>
-          <p><strong>4 hr, 38 min</strong> <span>for the same 1 TB over USB 2, at best</span></p>
+          <p><strong>4 hr, 38 min</strong> <span>1 TB over USB 2</span></p>
         </div>
       </div>
     </div>
@@ -106,13 +103,12 @@
 
   <section class="test" aria-labelledby="test-title">
     <div class="wrap">
-      <h2 id="test-title">Fast at first. Then it isn’t.</h2>
-      <p class="intro">Many SSDs slow down when their cache is full. Test with up to 100 GB and find out before the shoot, not in the middle of an offload.</p>
+      <h2 id="test-title">Catch the drive that slows down</h2>
+      <p class="intro">Speed-test with up to 100 GB.</p>
       <div class="drop" role="img" aria-label="An example 100 GB test: the drive writes at 930 MB/s for the first 46 GB, then at 240 MB/s.">
         <div class="high"><b>930 MB/s</b><span>the first 46 GB</span></div>
-        <div class="low"><b>240 MB/s</b><span>the rest of 100 GB</span></div>
+        <div class="low"><b>240 MB/s</b><span>after that</span></div>
       </div>
-      <p class="after">In the app you see the average, with the drop right under it.</p>
       <picture class="strip">
         <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="img/speed-dark-small.webp" width="1140" height="448">
         <source media="(prefers-color-scheme: dark)" srcset="img/speed-dark.webp">
@@ -125,32 +121,24 @@
   <section class="protect" id="protect" aria-labelledby="protect-title">
     <div class="wrap">
       <h2 id="protect-title">Lock what nobody should touch</h2>
+      <p class="intro">DrivePrep won’t erase, rename or write to a protected drive.</p>
       <picture class="strip">
         <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="img/protect-dark-small.webp" width="1160" height="122">
         <source media="(prefers-color-scheme: dark)" srcset="img/protect-dark.webp">
         <source media="(max-width: 700px)" srcset="img/protect-light-small.webp" width="1160" height="122">
         <img src="img/protect-light.webp" width="2320" height="122" loading="lazy" alt="A drive called MY_FILES in the app, with a lock where the checkbox would be and the word Protected.">
       </picture>
-      <div class="pair">
-        <p>Click Protect and DrivePrep won’t erase, rename or write to that drive. Rename it or plug it in somewhere else, and it stays locked.</p>
-        <p>The lock works in DrivePrep only. Other apps, like Disk Utility, can still erase the drive.</p>
-      </div>
     </div>
   </section>
 
   <section class="download" id="download" aria-labelledby="download-title">
     <div class="wrap">
-      <div class="call">
-        <h2 id="download-title">Get DrivePrep</h2>
+      <h2 id="download-title">Get DrivePrep</h2>
+      <div class="get">
         <a class="button" data-download href="https://github.com/shakedex/DrivePrep/releases/download/v2026.12.0/DrivePrep-2026.12.0.dmg">Download for Mac</a>
-        <p class="needs">Version <span data-version>2026.12.0</span>, free</p>
+        <p class="needs">Free, version <span data-version>2026.12.0</span><br>Apple silicon, macOS 26 or later</p>
+        <p class="needs">It’s a beta, so try it on an empty drive first.</p>
       </div>
-      <dl>
-        <div><dt>It’s a beta</dt><dd>Try it first on a drive without files you need.</dd></div>
-        <div><dt>Erasing can’t be undone</dt><dd>Unplug card readers first. A camera card can show up in the list like any other drive.</dd></div>
-        <div><dt>Check your Mac</dt><dd>You need Apple silicon (M1 or newer) and macOS 26 or later.</dd></div>
-        <div><dt>Your drives are your business</dt><dd>DrivePrep sends nothing about you or your drives.</dd></div>
-      </dl>
     </div>
   </section>
 </main>
