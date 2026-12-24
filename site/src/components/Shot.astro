@@ -1,0 +1,30 @@
+---
+// A picture of the app in every size it is needed, for light and dark. The last one is shown when no media matches.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  pictures: { src: ImageMetadata; media?: string; widths: number[] }[];
+  sizes: string;
+  alt: string;
+  class?: string;
+  first?: boolean;
+}
+const { pictures, sizes, alt, class: name, first } = Astro.props;
+
+const made = await Promise.all(pictures.map(async ({ src, media, widths }) => {
+  const set = (format: 'avif' | 'webp', quality: number) => getImage({ src, widths, format, quality });
+  const [avif, webp] = await Promise.all([set('avif', 72), set('webp', 88)]);
+  return { media, avif: avif.srcSet.attribute, webp: webp.srcSet.attribute, src: webp.src, width: src.width, height: src.height };
+}));
+const last = made.at(-1)!;
+---
+<picture class={name}>
+  {made.map(({ media, avif, webp, width, height }) => (
+    <Fragment>
+      <source type="image/avif" media={media} srcset={avif} sizes={sizes} width={width} height={height} />
+      {media && <source type="image/webp" media={media} srcset={webp} sizes={sizes} width={width} height={height} />}
+    </Fragment>
+  ))}
+  <img src={last.src} srcset={last.webp} sizes={sizes} width={last.width} height={last.height} alt={alt} loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} />
+</picture>

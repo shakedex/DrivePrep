@@ -1,3 +1,6 @@
+import darkFilm from './img/format-dark.mp4';
+import lightFilm from './img/format-light.mp4';
+
 // The page works without any of this.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dark = matchMedia('(prefers-color-scheme: dark)');
@@ -24,7 +27,7 @@ const film = document.createElement('video');
 film.muted = true;
 film.playsInline = true;
 film.setAttribute('aria-hidden', 'true');
-const load = () => { film.src = `/img/format-${dark.matches ? 'dark' : 'light'}.mp4`; };
+const load = () => { film.src = dark.matches ? darkFilm : lightFilm; };
 // On a phone only part of the window fits: first the sheet, then the drives turning Ready.
 const show = x => view.scrollTo({ left: x * view.scrollWidth - view.clientWidth / 2, behavior: still ? 'auto' : 'smooth' });
 // Arrow keys can move it too, where there is something to move.
