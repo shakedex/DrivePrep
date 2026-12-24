@@ -27,6 +27,7 @@ final class DriveList {
     private(set) var formats = DiskFormat.builtIn
     var folders: [Folder] { didSet { if folders != oldValue { saveFoldersSoon() } } }
     var foldersCannotBeSaved = false
+    let activity: ActivityLog
     @ObservationIgnored private let shelf: TemplateStore?
     @ObservationIgnored private let defaults: UserDefaults?
     @ObservationIgnored private var watcher: DriveWatcher?
@@ -50,6 +51,7 @@ final class DriveList {
     /// Made-up drives. Reads and saves nothing.
     init(demo: Backend) {
         backend = demo
+        activity = ActivityLog(file: nil)
         isDemo = true
         shelf = nil
         defaults = nil
@@ -65,6 +67,7 @@ final class DriveList {
 
     private init(backend: Backend, shelf: TemplateStore, defaults: UserDefaults) {
         self.backend = backend
+        activity = ActivityLog(file: ActivityLog.standardFile)
         self.shelf = shelf
         self.defaults = defaults
         isDemo = false
@@ -177,16 +180,19 @@ final class DriveList {
             } catch {
                 item.trouble = Trouble("Couldn’t protect", error)
             }
+            record("Protect", on: item, done: "Protected")
         }
         markProtected(drives)
     }
 
     func unprotect(_ item: DriveItem) {
+        item.trouble = nil
         do {
             try backend.protected.unprotect(item.drive)
         } catch {
             item.trouble = Trouble("Still protected", error)
         }
+        record("Unprotect", on: item, done: "Unprotected")
         markProtected(drives)
     }
 
@@ -231,6 +237,7 @@ final class DriveList {
             }
             await look()
             item.draft = nil
+            record("Rename", on: item, before: drive, done: "Renamed")
             item.renaming = nil
         }
     }
@@ -289,6 +296,7 @@ final class DriveList {
 
     private func run(_ item: DriveItem, _ order: PrepOptions, done: String) {
         let drive = item.drive
+        let job = order.format.map { "Format, \($0.label)" } ?? (order.tune ? "Spotlight Off" : "Folders")
         begin(item)
         item.work = Task {
             await item.renaming?.value
@@ -298,6 +306,7 @@ final class DriveList {
                 if order.format != nil { item.speed = nil }
                 item.draft = nil
                 finish(item, .done(done, warnings: result.warnings))
+                record(job, on: item, before: drive, done: done, warnings: result.warnings)
                 await look()
                 announce(order.format == nil ? "\(item.title): \(done)" : "\(item.title) is ready", sound: "Glass")
             } catch {
@@ -307,6 +316,7 @@ final class DriveList {
                 item.trouble = Trouble(title, error)
                 item.draft = nil
                 finish(item, .resting)
+                record(job, on: item, before: drive, done: "")
                 await look()
                 announce("\(item.title): \(title)", sound: "Basso")
             }
@@ -326,6 +336,7 @@ final class DriveList {
             await measure(item, bytes: Int64(gigabytes) * 1_000_000_000)
             await look()   // the test file is gone again
             finish(item, before)
+            record("Speed Test, \(gigabytes) GB", on: item, done: item.speed == nil ? nil : "Done", speed: item.speed)
             await look()   // and the drive may be too, now that nothing holds its line
             if let speed = item.speed, item.trouble == nil {
                 announce("\(item.title) writes at \(Int(speed.writeMBps.rounded())) MB/s", sound: "Glass")
@@ -364,6 +375,7 @@ final class DriveList {
                 item.trouble = Trouble("Couldn’t remove", error)
             }
             await look()
+            record("Remove Test File", on: item, done: "Removed")
             item.isRemovingLeftover = false
         }
     }
@@ -383,6 +395,7 @@ final class DriveList {
                 item.trouble = Trouble("Couldn’t mount", error)
             }
             await look()
+            record("Mount", on: item, done: "Mounted")
             item.isMounting = false
             item.mountingVolume = nil
         }
@@ -404,6 +417,7 @@ final class DriveList {
                 item.trouble = Trouble("Couldn’t eject", error)
             }
             await look()
+            record("Eject", on: item, done: "Ejected")
             item.isEjecting = false
         }
     }
@@ -447,6 +461,33 @@ final class DriveList {
             let now = Date()
             Task { @MainActor in item.advance(to: step, at: now) }
         }
+    }
+
+    // MARK: Activity
+
+    /// Notes how a job ended. Called the moment it did, while `trouble` is still about this job. No result: stopped.
+    private func record(_ job: String, on item: DriveItem, before: Drive? = nil, done: String?,
+                        warnings: [String] = [], speed: SpeedResult? = nil) {
+        let trouble = item.trouble
+        let slowed = speed?.slowdown?.toMBps
+        let names = before?.mountableVolumes.map(\.name).filter { !$0.isEmpty }.joined(separator: ", ") ?? ""
+        activity.add(Activity(
+            drive: item.name.isEmpty ? "No name" : item.name,
+            was: names.isEmpty || names == item.name ? nil : names,
+            model: item.drive.model, size: item.drive.size, serial: item.drive.link?.serial,
+            job: job,
+            result: trouble?.title ?? warnings.first ?? slowed.map { "Slowed to \(Int($0.rounded())) MB/s" } ?? done ?? "Stopped",
+            outcome: trouble != nil ? .bad : !warnings.isEmpty || slowed != nil ? .warning : done == nil ? .stopped : .good,
+            reason: trouble.flatMap { $0.detail.isEmpty ? nil : $0.detail }
+                ?? (warnings.count > 1 ? warnings.dropFirst().joined(separator: ", ") : nil),
+            report: trouble != nil || !warnings.isEmpty ? item.report : nil,
+            writeMBps: speed?.writeMBps, readMBps: speed?.readMBps, slowedToMBps: slowed))
+    }
+
+    /// The errors on the ticked drives, ready to paste.
+    var reports: String? {
+        let all = targets.compactMap(\.report)
+        return all.isEmpty ? nil : all.joined(separator: "\n\n")
     }
 
     // MARK: Telling the person it's done

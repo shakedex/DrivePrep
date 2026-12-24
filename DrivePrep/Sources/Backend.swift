@@ -106,7 +106,7 @@ actor DemoBackend: Backend {
                                spotlightOff: false, fileLogOff: false)]),
     ].map { drive in
         var drive = drive
-        drive.link?.serial = "S6WZNS0T10" + (["demo2": "4417P", "demo7": "2093K"][drive.id] ?? drive.id)
+        drive.link?.serial = "S6WZNS0T10" + (["demo2": "4417P", "demo7": "2093K"][drive.id] ?? "38" + drive.id.suffix(1) + "0" + drive.id.suffix(1))
         return drive
     }
     /// What was on a drive when it was ejected, for mounting it again.

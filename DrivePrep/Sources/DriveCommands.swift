@@ -4,6 +4,7 @@ import SwiftUI
 struct DriveCommands: Commands {
     let list: DriveList
     let updater: Updater
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
@@ -32,8 +33,17 @@ struct DriveCommands: Commands {
                     .disabled(list.free.isEmpty)
                 Button("Unprotect…", systemImage: "lock.open") { list.unlocking = list.unlockable }
                     .disabled(list.unlockable == nil)
+                Divider()
+                Button("Copy Details", systemImage: "doc.on.doc") { if let reports = list.reports { copy(reports) } }
+                    .disabled(list.reports == nil)
             }
             .disabled(list.isFormatting)
+            Button("Activity", systemImage: "clock") { openWindow(id: ActivityView.windowID) }
+                .keyboardShortcut("l", modifiers: [.command, .option])
+        }
+        // Activity is in the Drive menu. The way back to a closed main window stays here.
+        CommandGroup(replacing: .singleWindowList) {
+            Button("DrivePrep") { openWindow(id: "main") }
         }
         CommandGroup(replacing: .help) {
             Link("DrivePrep Help", destination: URL(string: "https://github.com/shakedex/DrivePrep#readme")!)

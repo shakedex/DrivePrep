@@ -175,6 +175,12 @@ extension DriveItem {
             .compactMap(\.self).joined(separator: ", ")
     }
 
+    var report: String? {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        return report(app: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0",
+                      system: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)")
+    }
+
     /// What went wrong, for sending to someone. Nil when nothing did. No serial number and no IDs.
     func report(app: String, system: String) -> String? {
         var what: [String] = []

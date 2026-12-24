@@ -24,6 +24,16 @@ struct DrivePrepApp: App {
         }
         .defaultSize(width: 1160, height: 520)
         .commands { DriveCommands(list: list, updater: updater) }
+
+        // Opened from the Drive menu, where everything else is.
+        Window(list.isDemo ? "Activity Demo" : "Activity", id: ActivityView.windowID) {
+            ActivityView(log: list.activity)
+                .frame(minWidth: 900, minHeight: 300)
+        }
+        .defaultSize(width: 1060, height: 520)
+        .commandsRemoved()   // no second entry in the Window menu
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }
 
