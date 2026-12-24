@@ -4,8 +4,6 @@ import SwiftUI
 /// The whole window: every drive in a row, and a toolbar for the ticked ones.
 struct MainView: View {
     @Bindable var list: DriveList
-    @State private var isFormatting = false
-    @State private var isAddingFolders = false
 
     var body: some View {
         Group {
@@ -30,7 +28,7 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if list.drives.contains(where: \.isDenied) { list.lookSoon() }
         }
-        .sheet(isPresented: $isFormatting) { FormatSheet(list: list, items: list.free) }
+        .sheet(isPresented: $list.isFormatting) { FormatSheet(list: list, items: list.free) }
     }
 
     private var subtitle: String {
@@ -42,7 +40,7 @@ struct MainView: View {
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button("Format", systemImage: "eraser.fill") { isFormatting = true }
+            Button("Format", systemImage: "eraser.fill") { list.isFormatting = true }
                 .buttonStyle(.glassProminent)
                 .labelStyle(.titleAndIcon)
                 .disabled(list.free.isEmpty)
@@ -52,25 +50,22 @@ struct MainView: View {
             Button("Spotlight Off", systemImage: "magnifyingglass") { list.turnOffSpotlight() }
                 .labelStyle(.titleAndIcon)
                 .disabled(list.usable.isEmpty)
-            Button("Folders", systemImage: "folder.badge.plus") { isAddingFolders = true }
+            Button("Folders", systemImage: "folder.badge.plus") { list.isAddingFolders = true }
                 .labelStyle(.titleAndIcon)
                 .disabled(list.usable.isEmpty)
-                .popover(isPresented: $isAddingFolders, arrowEdge: .bottom) {
-                    FoldersPanel(list: list) { isAddingFolders = false }
+                .popover(isPresented: $list.isAddingFolders, arrowEdge: .bottom) {
+                    FoldersPanel(list: list) { list.isAddingFolders = false }
                 }
             Menu("Speed Test", systemImage: "gauge.with.needle") {
-                ForEach(DriveList.testSizes, id: \.self) { size in
-                    Button("\(size) GB") { for item in list.usable { list.testSpeed(item, gigabytes: size) } }
-                }
+                SpeedTestSizes(list: list)
             }
             .labelStyle(.titleAndIcon)
             .disabled(list.usable.isEmpty)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button("Eject", systemImage: "eject.fill") { for item in list.ejectable { list.eject(item) } }
+            Button("Eject", systemImage: "eject.fill") { list.ejectTicked() }
                 .labelStyle(.titleAndIcon)
-                .keyboardShortcut("e")
                 .disabled(list.ejectable.isEmpty)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)

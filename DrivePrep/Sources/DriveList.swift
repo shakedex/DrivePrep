@@ -15,6 +15,10 @@ final class DriveList {
     /// The list of protected drives is there but can't be read, so every drive counts as protected.
     var protectedUnreadable = false
     var cannotRead = false
+    /// What is open in the window. Here, so that the toolbar and the menu bar can both open it.
+    var isFormatting = false
+    var isAddingFolders = false
+    var unlocking: DriveItem?
     /// The first answer is in. Before that, "No drives" would only be a guess.
     private(set) var hasLooked = false
     var recipe: Recipe { didSet { if recipe != oldValue { saveRecipe() } } }
@@ -152,6 +156,11 @@ final class DriveList {
     /// Ticked, not protected and not already doing something. Every action starts from these.
     var free: [DriveItem] { targets.filter { !$0.isProtected && !$0.isBusy } }
     var ejectable: [DriveItem] { free.filter(\.isMounted) }
+    var mountable: [DriveItem] { free.filter(\.canMount) }
+    /// The one ticked drive, when it is a protected one that can be let go.
+    var unlockable: DriveItem? {
+        protectedUnreadable || targets.count != 1 ? nil : targets.first(where: \.isProtected)
+    }
     /// Those whose volume can be worked on without formatting.
     var usable: [DriveItem] { free.filter(\.isUsable) }
 
@@ -332,6 +341,9 @@ final class DriveList {
             item.mountingVolume = nil
         }
     }
+
+    func mountTicked() { for item in mountable { mount(item) } }
+    func ejectTicked() { for item in ejectable { eject(item) } }
 
     func eject(_ item: DriveItem) {
         guard !item.isProtected, item.isMounted, !item.isBusy else { return }

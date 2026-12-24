@@ -19,7 +19,6 @@ enum Column {
 struct DriveTable: View {
     @Bindable var list: DriveList
     @FocusState private var hasKeys: Bool
-    @State private var unlocking: DriveItem?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,7 +38,7 @@ struct DriveTable: View {
             Divider()
             // The Mac's own selection: click for one, ⌘ or ⇧ for more, arrows, ⌘A.
             List(list.drives, selection: $list.ticked) { item in
-                DriveRow(list: list, item: item) { unlocking = item }
+                DriveRow(list: list, item: item) { list.unlocking = item }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
             }
@@ -50,8 +49,9 @@ struct DriveTable: View {
             .environment(\.defaultMinListRowHeight, 64)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .confirmationDialog("Unprotect \(unlocking?.title ?? "")?", isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } },
-                            presenting: unlocking) { item in
+        .confirmationDialog("Unprotect \(list.unlocking?.title ?? "")?",
+                            isPresented: Binding { list.unlocking != nil } set: { if !$0 { list.unlocking = nil } },
+                            presenting: list.unlocking) { item in
             Button("Unprotect", role: .destructive) { list.unprotect(item) }   // so Return doesn't do it
         } message: { _ in
             Text("It can be erased again.")
@@ -116,6 +116,8 @@ struct DriveRow: View {
         }
         .font(.system(size: 14))
         .padding(.trailing, Column.margin - Column.listInset)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(item.spoken)
         .contentShape(.rect)
         .contextMenu {
             if let report = item.report {
@@ -335,7 +337,7 @@ struct UsedCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(words)
+            Text(item.usedWords)
                 .fontWeight(item.hasFiles ? .semibold : .regular)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -350,14 +352,6 @@ struct UsedCell: View {
                     .accessibilityHidden(true)
             }
         }
-    }
-
-    /// Never "Empty" unless all of the drive was seen.
-    private var words: String {
-        let size = byteText(item.drive.size)
-        if item.hasFiles { return "\(byteText(item.usedBytes)) of \(size)" }
-        if item.isEmpty { return "Empty, \(size)" }
-        return item.isMounted ? "Unreadable, \(size)" : size
     }
 }
 
@@ -465,7 +459,7 @@ struct StatusCell: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text(words(for: step)).fontWeight(.medium)
+                        Text(step.words).fontWeight(.medium)
                         Spacer(minLength: 4)
                         if let left = item.trace?.secondsLeft, left > 5 {
                             Text(timeText(left)).foregroundStyle(.secondary).monospacedDigit()
@@ -538,20 +532,6 @@ struct StatusCell: View {
             .fontWeight(.semibold)
             .foregroundStyle(Signal(colour))
             .lineLimit(2)
-    }
-
-    private func words(for step: PrepStep) -> String {
-        switch step {
-        case .checking: "Starting"
-        case .erasing: "Erasing"
-        case .renaming: "Renaming"
-        case .tuning: "Spotlight off"
-        case .folders: "Folders"
-        case .verifying: "Checking"
-        case .waitingForSpeedTest: "Waiting"
-        case .writing: "Writing"
-        case .reading: "Reading"
-        }
     }
 }
 

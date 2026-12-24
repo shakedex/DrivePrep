@@ -159,6 +159,34 @@ final class DriveItem: Identifiable {
 }
 
 extension DriveItem {
+    /// Never "Empty" unless all of the drive was seen.
+    var usedWords: String {
+        let size = byteText(drive.size)
+        if hasFiles { return "\(byteText(usedBytes)) of \(size)" }
+        if isEmpty { return "Empty, \(size)" }
+        return isMounted ? "Unreadable, \(size)" : size
+    }
+
+    /// The Status column in words.
+    var statusWords: String? {
+        if isProtected { return trouble?.title ?? "Protected" }
+        if isMounting { return "Mounting" }
+        if isEjecting { return "Ejecting" }
+        if isRemovingLeftover { return "Removing" }
+        if case .working(let step) = stage { return step.words }
+        if let trouble { return trouble.title }
+        if canMount, !isMounted { return "Not mounted" }
+        if case .done(let what, let warnings) = stage { return warnings.first ?? what }
+        if isDenied { return "No access" }
+        return leftoverBytes.map { "\(byteText($0)) test file" }
+    }
+
+    /// The row as VoiceOver reads it.
+    var spoken: String {
+        [name.isEmpty ? "No name" : name, drive.model, usedWords, drive.connection, statusWords]
+            .compactMap(\.self).joined(separator: ", ")
+    }
+
     /// What went wrong, for sending to someone. Nil when nothing did. No serial number and no IDs.
     func report(app: String, system: String) -> String? {
         var what: [String] = []
@@ -180,6 +208,22 @@ extension DriveItem {
         if !log.isEmpty { text += "\n\n" + log }
         if let serial = drive.link?.serial, !serial.isEmpty { text = text.replacing(serial, with: "…") }
         return text.replacing(#/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}/#, with: "…")
+    }
+}
+
+extension PrepStep {
+    var words: String {
+        switch self {
+        case .checking: "Starting"
+        case .erasing: "Erasing"
+        case .renaming: "Renaming"
+        case .tuning: "Spotlight off"
+        case .folders: "Folders"
+        case .verifying: "Checking"
+        case .waitingForSpeedTest: "Waiting"
+        case .writing: "Writing"
+        case .reading: "Reading"
+        }
     }
 }
 

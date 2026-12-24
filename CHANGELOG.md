@@ -9,4 +9,5 @@ What changed for the people who use DrivePrep. The top section becomes the relea
 - Measures write and read speed, and shows when a drive slows down
 - Protects drives that must never be touched
 - Says when macOS denies access to a drive, and gives you the full error to copy when something fails
+- Has every action in the menu bar, and VoiceOver reads each drive as one line
 - Checks for updates once a day, and asks before installing one
