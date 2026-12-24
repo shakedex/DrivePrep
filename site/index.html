@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrivePrep: format, name and speed-test drives before you offload</title>
+<meta name="description" content="Format, name and speed-test a whole stack of drives before you offload. Free for Mac.">
+<link rel="canonical" href="https://driveprep.shaked.co/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DrivePrep">
+<meta property="og:url" content="https://driveprep.shaked.co/">
+<meta property="og:title" content="DrivePrep: prep every drive in one go">
+<meta property="og:description" content="Format, name and speed-test a whole stack of drives before you offload. Free for Mac.">
+<meta property="og:image" content="https://driveprep.shaked.co/img/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="DrivePrep. Format, name and speed-test drives before you offload">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#dbe0e6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1f25" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/Archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="brand" href="#main"><img src="img/icon.png" alt="" width="40" height="40">DrivePrep</a>
+  <nav aria-label="Page">
+    <a href="#format">Format</a>
+    <a href="#speed">Speed</a>
+    <a href="#protect">Protect</a>
+    <a href="#download">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="title">
+    <h1 id="title">Prep every drive in one go</h1>
+    <div class="lead">
+      <p>Format, name and <span class="whole">speed-test</span> a whole stack of drives before you offload.</p>
+      <div class="get">
+        <a class="button" data-download href="https://github.com/shakedex/DrivePrep/releases/download/v2026.12.0/DrivePrep-2026.12.0.dmg">Download for Mac</a>
+        <button class="send" type="button" hidden>Send the link to your Mac</button>
+        <p class="needs">Free beta for Apple silicon, macOS 26 or later</p>
+      </div>
+    </div>
+    <figure class="film">
+      <div class="window" role="group" aria-label="The DrivePrep window">
+        <div class="screen">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="img/ready-dark.webp">
+            <source media="(prefers-reduced-motion: reduce)" srcset="img/ready-light.webp">
+            <source media="(prefers-color-scheme: dark)" srcset="img/before-dark.webp">
+            <img src="img/before-light.webp" width="2320" height="1208" fetchpriority="high" alt="Three drives are named PROD_01, PROD_02 and PROD_03, formatted together, and end up marked Ready. A drive called MY_FILES stays protected.">
+          </picture>
+        </div>
+      </div>
+      <button class="replay" type="button" hidden>Play again</button>
+    </figure>
+  </section>
+
+  <section class="format" id="format" aria-labelledby="format-title">
+    <div class="wrap">
+      <h2 id="format-title">Name one. Number the rest.</h2>
+      <div class="split">
+        <ul>
+          <li>exFAT, APFS or Mac OS Extended</li>
+          <li>NTFS with Paragon’s driver <small>Experimental</small></li>
+          <li>Spotlight off</li>
+          <li>Your folders on every drive</li>
+        </ul>
+        <picture class="sheet">
+          <source media="(prefers-color-scheme: dark)" srcset="img/sheet-dark.webp">
+          <img src="img/sheet-light.webp" width="1240" height="941" loading="lazy" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The button says Erase 3 Drives.">
+        </picture>
+      </div>
+    </div>
+  </section>
+
+  <section class="cable" id="speed" aria-labelledby="cable-title">
+    <div class="wrap">
+      <h2 id="cable-title">The wrong cable costs you hours</h2>
+      <p class="intro">DrivePrep shows slow connections in orange.</p>
+      <div class="race">
+        <div class="run fast">
+          <svg class="wide" viewBox="0 -24 1360 48" aria-hidden="true"><use href="#c-fast"/></svg>
+          <svg class="narrow" viewBox="0 -14 350 28" aria-hidden="true"><use href="#n-fast"/></svg>
+          <p><strong>13 min</strong> <span>1 TB over USB 3.2</span></p>
+        </div>
+        <div class="run slow">
+          <svg class="wide" viewBox="0 -24 1360 224" aria-hidden="true"><use href="#c-slow"/></svg>
+          <svg class="narrow" viewBox="0 -14 350 198" aria-hidden="true"><use href="#n-slow"/></svg>
+          <p><strong>4 hr, 38 min</strong> <span>1 TB over USB 2</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="test" aria-labelledby="test-title">
+    <div class="wrap">
+      <h2 id="test-title">Catch the drive that slows down</h2>
+      <p class="intro">Speed-test with up to 100 GB.</p>
+      <div class="drop" role="img" aria-label="An example 100 GB test: the drive writes at 930 MB/s for the first 46 GB, then at 240 MB/s.">
+        <div class="high"><b>930 MB/s</b><span>the first 46 GB</span></div>
+        <div class="low"><b>240 MB/s</b><span>after that</span></div>
+      </div>
+      <picture class="strip">
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="img/speed-dark-small.webp" width="1140" height="448">
+        <source media="(prefers-color-scheme: dark)" srcset="img/speed-dark.webp">
+        <source media="(max-width: 700px)" srcset="img/speed-light-small.webp" width="1140" height="448">
+        <img src="img/speed-light.webp" width="2320" height="448" loading="lazy" alt="Three tested drives in the app. PROD_01 writes at 372 MB/s and drops to 240. PROD_02 is on USB 2, in orange, and writes at 38. PROD_03 is on Thunderbolt and writes at 2,140.">
+      </picture>
+    </div>
+  </section>
+
+  <section class="protect" id="protect" aria-labelledby="protect-title">
+    <div class="wrap">
+      <h2 id="protect-title">Lock what nobody should touch</h2>
+      <p class="intro">DrivePrep won’t erase, rename or write to a protected drive.</p>
+      <picture class="strip">
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="img/protect-dark-small.webp" width="1160" height="122">
+        <source media="(prefers-color-scheme: dark)" srcset="img/protect-dark.webp">
+        <source media="(max-width: 700px)" srcset="img/protect-light-small.webp" width="1160" height="122">
+        <img src="img/protect-light.webp" width="2320" height="122" loading="lazy" alt="A drive called MY_FILES in the app, with a lock where the checkbox would be and the word Protected.">
+      </picture>
+    </div>
+  </section>
+
+  <section class="download" id="download" aria-labelledby="download-title">
+    <div class="wrap">
+      <h2 id="download-title">Get DrivePrep</h2>
+      <div class="get">
+        <a class="button" data-download href="https://github.com/shakedex/DrivePrep/releases/download/v2026.12.0/DrivePrep-2026.12.0.dmg">Download for Mac</a>
+        <p class="needs">Free, version <span data-version>2026.12.0</span><br>Apple silicon, macOS 26 or later</p>
+        <p class="needs">It’s a beta, so try it on an empty drive first.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>© 2026 Shaked Lipszyc</p>
+  <p><a href="https://github.com/shakedex/DrivePrep/issues/new">Report a problem</a> <a href="https://github.com/shakedex/DrivePrep">Source code</a></p>
+</footer>
+
+<!-- Each cable is drawn to scale: its length is the time 1 TB takes. The plug is the one in the app icon. -->
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="rubber" x2="1" y2="1"><stop stop-color="#ff6d30"/><stop offset="1" stop-color="#dd4406"/></linearGradient>
+    <linearGradient id="steel"><stop stop-color="#8e949c"/><stop offset=".18" stop-color="#f7f8fa"/><stop offset=".5" stop-color="#d4d8dd"/><stop offset=".85" stop-color="#a7adb5"/><stop offset="1" stop-color="#7b8189"/></linearGradient>
+    <g id="plug">
+      <rect x="-56.8" y="-334" width="113.5" height="114" rx="24" fill="url(#steel)"/>
+      <path d="M-56.8 20-72.2-80H72.2L56.8 20Z" fill="url(#rubber)"/>
+      <path d="M-56-16H56M-56-38H56M-56-60H56" stroke="#000" stroke-opacity=".28" stroke-width="12" stroke-linecap="round"/>
+      <rect x="-86" y="-252" width="172" height="184" rx="34" fill="url(#rubber)"/>
+      <rect x="-74" y="-242" width="27.5" height="164" rx="12" fill="#fff" opacity=".22"/>
+    </g>
+    <path id="p-fast" pathLength="1" d="M77 0H172"/>
+    <path id="p-slow" pathLength="1" d="M77 0H1290a44 44 0 0 1 0 88H60a44 44 0 0 0 0 88H1105"/>
+    <path id="q-fast" pathLength="1" d="M44 0H92.5"/>
+    <path id="q-slow" pathLength="1" d="M44 0H322a17 17 0 0 1 0 34H22a17 17 0 0 0 0 34H322a17 17 0 0 1 0 34H22a17 17 0 0 0 0 34H322a17 17 0 0 1 0 34H35.5"/>
+    <g id="c-fast"><use href="#p-fast" class="edge"/><use href="#p-fast" class="skin"/><use href="#p-fast" class="shine"/><use href="#plug" transform="translate(77 0) rotate(-90) scale(.23)"/></g>
+    <g id="c-slow"><use href="#p-slow" class="edge"/><use href="#p-slow" class="skin"/><use href="#p-slow" class="shine"/><use href="#plug" transform="translate(77 0) rotate(-90) scale(.23)"/></g>
+    <g id="n-fast"><use href="#q-fast" class="edge"/><use href="#q-fast" class="skin"/><use href="#q-fast" class="shine"/><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g>
+    <g id="n-slow"><use href="#q-slow" class="edge"/><use href="#q-slow" class="skin"/><use href="#q-slow" class="shine"/><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g>
+  </defs>
+</svg>
+</body>
+</html>

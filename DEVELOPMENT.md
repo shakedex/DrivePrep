@@ -176,6 +176,18 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 
 **Updates:** the app reads `appcast.xml` from the latest GitHub release once a day. `Info.plist` requires a signed feed with this app's bundle ID, and checks the disk image before opening it. Sparkle always asks before installing, and quitting for an update goes through `QuitGuard`. Run `test-update.sh` after changing Sparkle, `Updater.swift` or the `SU…` keys in `build-app.sh`.
 
+## Website
+
+`site/` is the public page: plain HTML, CSS and one script, no build step. Look at it with
+`python3 -m http.server -d site`.
+
+- **Download buttons** link straight to a disk image. `script.js` asks GitHub for the latest release and points them at
+  its `.dmg`. If that fails, the link in `index.html` still downloads a real version, and the app then updates itself.
+- **Pictures and films** in `site/img` are the demo at double resolution, light and dark. Retake them together with the
+  screenshots in `docs/images`.
+- **The cables** are drawn to scale: 1 TB at 480 Mb/s and at 10 Gb/s, plug included.
+- The address is in the `canonical` and `og:` tags of `index.html`.
+
 ## Images and icon
 
 - `DrivePrep/Resources/AppIcon.icon`: the app icon. Edit it in Icon Composer, and check the cable tick in all six styles and at 16 px. `build-app.sh` compiles it. The drive covers the plug's metal tip: the plug is fully inserted.
