@@ -244,8 +244,7 @@ final class DriveList {
 
     /// What is wrong with a name, in a few words.
     static func problem(with name: String, format: DiskFormat?) -> String? {
-        if name.isEmpty { return "Needs a name" }
-        return VolumeName.problem(name, format: format)
+        VolumeName.problem(name, format: format)
     }
 
     /// Continues from the first name: PROD_01 gives PROD_02, PROD_03. A name without a number gets one.

@@ -556,7 +556,7 @@ struct StatusCell: View {
                     outcome.lineLimit(1)
                 }
                 RowButton("Allow Access", for: "Allow access to \(item.title)") { NSWorkspace.shared.open(Self.accessSettings) }
-                    .help("Opens Privacy & Security, Files & Folders")
+                    .help("Open System Settings")
             }
         } else if item.isRemovingLeftover {
             Label("Removing", systemImage: "trash").foregroundStyle(Signal(.detail))
@@ -568,7 +568,7 @@ struct StatusCell: View {
                     outcome.lineLimit(1)
                 }
                 RowButton("Remove Test File", for: "Remove test file from \(item.title)", action: removeLeftover)
-                    .help("Left by an interrupted speed test, \(byteText(bytes))")
+                    .help("Left over from a speed test")
             }
         } else {
             outcome

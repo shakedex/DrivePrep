@@ -36,19 +36,19 @@ public struct DriveReader: Sendable {
     public func drive(_ id: String) async throws -> Drive {
         let external = try await plist(["list", "-plist", "external", "physical"])
         guard (external["WholeDisks"] as? [String] ?? []).contains(id) else {
-            throw PrepError.refused("not an external drive")
+            throw PrepError.refused("Not an external drive")
         }
         return try await drive(id, listing: try await plist(["list", "-plist"]))
     }
 
     /// Why this disk must not be touched, or nil when it may. Anything missing or odd refuses.
     static func refusal(info: [String: Any]) -> String? {
-        guard info["WholeDisk"] as? Bool == true else { return "not a whole disk" }
-        guard info["Internal"] as? Bool == false else { return "internal disk" }
-        if info["VirtualOrPhysical"] as? String == "Virtual" { return "virtual disk" }
-        if info["BusProtocol"] as? String == "Disk Image" { return "disk image" }
+        guard info["WholeDisk"] as? Bool == true else { return "Not a whole drive" }
+        guard info["Internal"] as? Bool == false else { return "An internal drive" }
+        if info["VirtualOrPhysical"] as? String == "Virtual" { return "Not a physical drive" }
+        if info["BusProtocol"] as? String == "Disk Image" { return "A disk image" }
         guard let size = info["Size"] as? Int64 ?? (info["Size"] as? Int).map(Int64.init), size > 0 else {
-            return "unknown size"
+            return "Its size can’t be read"
         }
         return nil
     }
@@ -60,7 +60,7 @@ public struct DriveReader: Sendable {
         guard output.status == 0,
               let object = try? PropertyListSerialization.propertyList(from: output.stdout, format: nil),
               let dictionary = object as? [String: Any] else {
-            throw PrepError.commandFailed("Could not read disk information")
+            throw PrepError.commandFailed("Can’t read the drive")
         }
         return dictionary
     }
