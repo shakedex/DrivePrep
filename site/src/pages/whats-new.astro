@@ -1,0 +1,15 @@
+---
+import changelog from '../../../CHANGELOG.md?raw';
+import Text from '../layouts/Text.astro';
+import { parse } from '../lib/changelog';
+---
+<Text title="What’s new" description="What changed in each version of DrivePrep.">
+{parse(changelog).map(({ version, month, text, changes }) => (
+  <section>
+    <h2 id={version}>{version}</h2>
+    <p class="when">{month}</p>
+    {text.map(line => <p>{line}</p>)}
+    <ul>{changes.map(change => <li>{change}</li>)}</ul>
+  </section>
+))}
+</Text>

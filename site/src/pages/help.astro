@@ -1,0 +1,41 @@
+---
+import Text from '../layouts/Text.astro';
+---
+<Text title="Help" description="How to format, protect and speed-test drives with DrivePrep, and what its messages mean.">
+<h2 id="format">Format drives</h2>
+<ol>
+  <li>Select the drives and click <b>Format</b>.</li>
+  <li>Name the first one. <b>Number</b> names the rest.</li>
+  <li>Choose the format, Spotlight and folders.</li>
+  <li>Click <b>Erase</b>.</li>
+</ol>
+<p>A drive is done when it says <b>Ready</b>.</p>
+
+<h2 id="formats">Which format</h2>
+<dl>
+  <dt>exFAT</dt><dd>Mac and Windows</dd>
+  <dt>APFS, Mac OS Extended</dt><dd>Mac only</dd>
+  <dt>NTFS <small>Experimental</small></dt><dd>Windows. Needs Paragon’s NTFS driver on your Mac</dd>
+</dl>
+
+<h2 id="protect">Protect a drive</h2>
+<p>Select it and click <b>Protect</b>. DrivePrep won’t erase, rename or write to it until you click its lock. Other apps still can.</p>
+
+<h2 id="speed">Test the speed</h2>
+<p>An orange connection is running at USB 2 speed. Try another cable or port.</p>
+<p>Many SSDs slow down when their cache is full. A 100 GB test shows it, a 5 GB test can miss it.</p>
+
+<h2 id="messages">Messages</h2>
+<dl>
+  <dt>Couldn’t erase</dt><dd>The reason is under it. Fix that and format again</dd>
+  <dt>Not finished</dt><dd>The drive was erased but not fully set up. Format it again</dd>
+  <dt>Couldn’t eject, Still in use</dt><dd>Close the files that are open on it and eject again</dd>
+  <dt>Not mounted</dt><dd>Click <b>Mount</b></dd>
+  <dt>No access</dt><dd>Click <b>Allow Access</b> and turn on Removable Volumes for DrivePrep</dd>
+  <dt>… test file</dt><dd>A speed test was cut off. Click <b>Remove Test File</b></dd>
+  <dt>Can’t read the protected list</dt><dd>All drives stay locked. Click <b>Show in Finder</b> to see the file</dd>
+</dl>
+
+<h2 id="problem">Report a problem</h2>
+<p>Choose <b>Drive &gt; Copy Details</b> and paste it into a <a href="https://github.com/shakedex/DrivePrep/issues/new">new issue on GitHub</a>. <b>Drive &gt; Activity</b> lists every job, speed and error.</p>
+</Text>

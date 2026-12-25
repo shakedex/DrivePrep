@@ -2,7 +2,7 @@
 
 ## 2026.12.0
 
-The first public beta. Try it first on a drive without files you need.
+The first public version.
 
 - Format several drives at once to exFAT, APFS or Mac OS Extended, and number them
 - NTFS, if you have Paragon's driver (experimental)

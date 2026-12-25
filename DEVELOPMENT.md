@@ -195,7 +195,11 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 - **Pictures and films** in `site/src/img` are the demo at double resolution, light and dark, and phones get their own
   close-up (`-small`). `before` and `ready` are the film's first and last frames. Retake them together with the screenshots
   in `docs/images`.
-- **The cables** are drawn to scale: 1 TB at 480 Mb/s and at 10 Gb/s, plug included.
+- **The cables** are drawn to scale: 1 TB at 480 Mb/s and at 10 Gb/s, plug included. They grow to scale too, on one clock, and
+  so does the speed test below them. Nothing moves for people who ask for reduced motion.
+- **What's new** is `CHANGELOG.md`, read by `src/lib/changelog.ts` during the build, without **Unreleased**.
+- **Help** says the same as the README. Change both.
+- **Icons** are [Phosphor](https://phosphoricons.com), bold (the Apple logo is the filled one), copied into `src/icons`. `Icon.astro` puts one next to its words.
 - **`Shot.astro`** makes each picture in the sizes and formats a visitor's screen needs, so only the largest one is kept here.
 - **The address** is in `astro.config.mjs` and `wrangler.jsonc`.
 
