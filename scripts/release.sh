@@ -1,15 +1,16 @@
 #!/bin/zsh
 # Makes the signed, notarized disk image and the update feed in dist/release.
 #   ./scripts/release.sh             rehearsal: everything except publishing
-#   ./scripts/release.sh --publish   also creates the GitHub release, and updates the website once it is online
+#   ./scripts/release.sh --publish   also creates the GitHub release and updates the website
 # The version is the top heading of CHANGELOG.md. While that says Unreleased, a rehearsal uses the next free one.
 # Needs on this Mac: a Developer ID Application certificate, the notarytool profile below, and Sparkle's key in the keychain.
+# For the website: Bun, Node and a Cloudflare login (cd site && bunx wrangler login).
 set -e
 cd "${0:A:h}/.."
 repo=shakedex/DrivePrep
 team=N67345KMS8
 notary=${NOTARY_PROFILE:-luna-notary}
-website=off   # on: publishing a release also puts the new version on the website
+website=on   # on: publishing a release also puts the new version on the website
 stop() { echo "✘ $1" >&2; exit 1 }
 step() { echo "• $1" }
 
