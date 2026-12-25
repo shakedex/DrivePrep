@@ -199,6 +199,7 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
   so does the speed test below them. Nothing moves for people who ask for reduced motion.
 - **What's new** is `CHANGELOG.md`, read by `src/lib/changelog.ts` during the build, without **Unreleased**.
 - **Help** says the same as the README. Change both.
+- **Visitor counter:** Cloudflare adds Web Analytics to the pages when it serves them, so it is not in the code. The Privacy page mentions it.
 - **Icons** are [Phosphor](https://phosphoricons.com), bold (the Apple logo is the filled one), copied into `src/icons`. `Icon.astro` puts one next to its words.
 - **`Shot.astro`** makes each picture in the sizes and formats a visitor's screen needs, so only the largest one is kept here.
 - **The address** is in `astro.config.mjs` and `wrangler.jsonc`.
