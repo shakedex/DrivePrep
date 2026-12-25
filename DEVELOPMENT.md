@@ -172,6 +172,7 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 | --- | --- |
 | Developer ID Application certificate, team N67345KMS8 | Login keychain |
 | Notary login | `notarytool` profile `luna-notary`, or `NOTARY_PROFILE` |
+| Bun, Node and a Cloudflare login, for the website | `cd site && bunx wrangler login` |
 | Update key, shared with VideoBridge | Login keychain, Sparkle's `ed25519`. If it is lost, updates need a key change |
 
 **Updates:** the app reads `appcast.xml` from the latest GitHub release once a day. `Info.plist` requires a signed feed with this app's bundle ID, and checks the disk image before opening it. Sparkle always asks before installing, and quitting for an update goes through `QuitGuard`. Run `test-update.sh` after changing Sparkle, `Updater.swift` or the `SU…` keys in `build-app.sh`.
@@ -190,7 +191,7 @@ To take a release back, delete it on GitHub: the feed then comes from the one be
 
 - **Download buttons and version** come from the latest GitHub release, read by `src/lib/release.ts` during the build. If
   GitHub does not answer or the release has no disk image, the build stops and the page that is online stays.
-- **A new release** updates the page when `website=on` in `release.sh`. It is off until the site is online.
+- **A new release** updates the page by itself: `release.sh --publish` puts it online. `website=off` in there stops that.
 - **Taking a release back** needs a `bun run deploy` too, or the buttons keep pointing at the deleted file.
 - **Pictures and films** in `site/src/img` are the demo at double resolution, light and dark, and phones get their own
   close-up (`-small`). `before` and `ready` are the film's first and last frames. Retake them together with the screenshots
