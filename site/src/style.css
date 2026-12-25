@@ -36,52 +36,59 @@ a { color: inherit; }
 .defs { position: absolute; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
 .whole { white-space: nowrap; }
+.icon { flex: none; width: 1.25em; height: 1.25em; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 2; padding: .6rem 1rem; background: var(--ink); color: var(--ground); }
 .skip:focus { top: 1rem; }
 
 h1, h2 { font-weight: 740; font-stretch: 112%; letter-spacing: -.03em; line-height: 1; text-wrap: balance; }
 h1 { font-size: clamp(2.9rem, 6.35vw, 5.95rem); }
 h2 { font-size: clamp(2.3rem, 5.2vw, 4.75rem); }
-.intro { max-width: 36em; margin-top: 1.5rem; font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.4; text-wrap: pretty; }
+.intro { display: flex; gap: .55em; max-width: 36em; margin-top: 1.5rem; font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.4; text-wrap: pretty; }
 
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 3.75rem; padding: 0 2rem; border-radius: 99px;
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.75rem; padding: 0 2rem; border-radius: 99px;
   background: var(--cable); color: #1c1f25; font-size: 1.25rem; font-weight: 680; text-decoration: none; white-space: nowrap; transition: background .15s, transform .15s; }
 .button:hover { background: #ff7238; }
 .button:active { transform: scale(.98); }
 .needs { font-size: 1rem; }
 
 /* Top */
-.top { display: flex; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
-.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 700; font-stretch: 108%; letter-spacing: -.02em; text-decoration: none; }
-.top nav { display: flex; gap: 1.75rem; }
-.top nav a { padding-block: .5rem; font-size: 1rem; font-weight: 550; text-decoration: none; }
-.top nav a:hover, footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.top { padding-block: 1.25rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 700; font-stretch: 108%; letter-spacing: -.02em; }
+a.brand { width: fit-content; text-decoration: none; }
+footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
 
 /* First screen */
 .hero { padding-top: clamp(1.5rem, 3vw, 2.5rem); padding-bottom: var(--gap); }
 .lead { display: flex; justify-content: space-between; gap: 2rem 4rem; margin-top: 1.75rem; }
 .lead > p { max-width: 31em; font-size: clamp(1.2rem, 1.6vw, 1.45rem); line-height: 1.35; text-wrap: pretty; }
 .get { flex: none; display: grid; gap: .75rem; justify-items: end; }
-.send { min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: 600 1.0625rem var(--type); text-decoration: underline; text-underline-offset: .25em; }
+.send { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: 600 1.0625rem var(--type); text-decoration: underline; text-underline-offset: .25em; }
 .film { margin-top: clamp(2rem, 3.4vw, 3rem); }
 .window { border-radius: 2.24% / 4.64%; background: var(--field); box-shadow: 0 0 0 1px var(--edge), var(--shade); overflow: hidden; }
 .screen { position: relative; aspect-ratio: 2320 / 1120; }
 .screen img, .screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
-.replay { display: block; min-height: 2.75rem; margin: 1rem auto 0; padding: 0 1rem; border: 0; background: none; color: inherit; font: 600 1rem var(--type); cursor: pointer; }
+.replay { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; margin: 1rem auto 0; padding: 0 1rem; border: 0; background: none; color: inherit; font: 600 1rem var(--type); cursor: pointer; }
 .replay:hover { text-decoration: underline; text-underline-offset: .25em; }
-.replay[hidden] { display: block; visibility: hidden; }
+.replay[hidden] { visibility: hidden; }
+.send[hidden] { display: none; }
+.replay .icon { display: none; }
+[data-word="Play"] .icon:nth-child(1), [data-word="Pause"] .icon:nth-child(2), [data-word="Play again"] .icon:nth-child(3) { display: block; }
 
 /* Format */
 .format { padding-block: var(--gap); background: var(--field); }
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; margin-top: clamp(2rem, 4vw, 3.5rem); }
-ul { display: grid; gap: clamp(1rem, 1.9vw, 1.75rem); padding: 0; list-style: none; font-size: clamp(1.25rem, 1.95vw, 1.75rem); font-weight: 620; line-height: 1.2; letter-spacing: -.01em; }
-small { display: block; margin-top: .25rem; font-size: 1rem; font-weight: 450; letter-spacing: 0; }
+.split ul { display: grid; gap: clamp(1rem, 1.9vw, 1.75rem); padding: 0; list-style: none; font-size: clamp(1.25rem, 1.95vw, 1.75rem); font-weight: 620; line-height: 1.2; letter-spacing: -.01em; }
+.split li { display: flex; gap: .7em; }
+/* A badge */
+.split span:has(small) { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .5em; }
+small { padding: .2em .7em; border-radius: 99px; background: rgb(255 91 26 / .2); font-size: .9375rem; font-weight: 620; line-height: 1.3; letter-spacing: 0; }
 .sheet img { width: 100%; border-radius: .75rem; box-shadow: 0 0 0 1px var(--edge), var(--shade); }
 
 /* Cables */
 .cable { padding-block: var(--gap); background: var(--deep); color: #f4f6f8; }
 .race { display: grid; gap: clamp(2.5rem, 5vw, 4.5rem); margin-top: clamp(3rem, 5vw, 4.5rem); }
-.run svg { width: 100%; overflow: visible; }
+/* Never fully invisible: painting the plug for the first time takes a moment, and would show as a stutter once it moves. */
+.run svg { width: 100%; overflow: visible; opacity: calc(1.01 - var(--away)); }
 .run .narrow { display: none; }
 .run p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; margin-top: 1.25rem; font-size: clamp(1.125rem, 1.5vw, 1.375rem); }
 .run strong { font-size: clamp(2.6rem, 6vw, 5.5rem); font-weight: 740; font-stretch: 112%; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -93,22 +100,30 @@ small { display: block; margin-top: .25rem; font-size: 1rem; font-weight: 450; l
 .edge { stroke: #c43a05; stroke-width: var(--thick); }
 .skin { stroke: #ff5b1a; stroke-width: calc(var(--thick) * .857); }
 .shine { stroke: #ffc9ab; stroke-opacity: .65; stroke-width: calc(var(--thick) * .143); transform: translateY(calc(var(--thick) * -.178)); }
-.wide { --thick: 28px; }
-.narrow { --thick: 16px; }
-.race { --out: 0; }
-.race.ready { --out: 1; }
-/* Both start together at the same pace, so the long one takes 20 times as long. */
-.race.go .fast { --out: 0; --time: .2s; }
-.race.go .slow { --out: 0; --time: 4.2s; }
-.race.go .edge, .race.go .skin, .race.go .shine { transition: stroke-dashoffset var(--time) linear; }
+.wide { --thick: 28px; --slide: -240px; }
+.narrow { --thick: 16px; --slide: -110px; }
+/* script.js moves these: --away is the plug on its way in, --out the part of the cable still to come. */
+.race { --out: 0; --away: 0; }
+.race.ready { --out: 1; --away: 1; }
+.plug { transform: translateX(calc(var(--away) * var(--slide))); }
+/* The end of the cable glows while the copy runs. */
+.tip { fill: #fff3ec; stroke: #ff9a68; stroke-opacity: .4; stroke-width: var(--thick); paint-order: stroke; opacity: 0; transition: opacity .4s; }
+.copying .tip { opacity: 1; }
+
+/* A number that is counting. The final text stays in the page and keeps its room. */
+[data-now] { position: relative; -webkit-text-fill-color: transparent; }
+[data-now]::after { content: attr(data-now); content: attr(data-now) / ""; position: absolute; left: 0; top: 0; white-space: nowrap; -webkit-text-fill-color: currentcolor; }
 
 /* Slowdown */
 .test { padding-block: var(--gap); }
 .drop { display: grid; grid-template-columns: 46fr 54fr; align-items: end; margin-top: clamp(2.5rem, 5vw, 4rem); height: clamp(21rem, 38vw, 34rem); }
 .drop > div { display: flex; flex-direction: column; padding: clamp(.5rem, 1.1vw, 1.1rem) clamp(.8rem, 1.8vw, 1.6rem); color: #1c1f25; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); line-height: 1.3; }
-.drop b { margin-bottom: .3rem; font-size: clamp(1.5rem, 4vw, 3.6rem); font-weight: 740; font-stretch: 112%; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
-.drop .high { height: 100%; background: var(--block); color: var(--ink); }
-.low { height: 25.8%; background: var(--cable); }
+.drop b { margin-bottom: .3rem; font-size: clamp(1.5rem, 4vw, 3.6rem); font-weight: 740; font-stretch: 112%; letter-spacing: -.03em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* While the test runs, script.js moves --rest, the part not written yet, and --speed, the height. */
+.drop > div { height: var(--speed); clip-path: inset(0 var(--rest, 0%) 0 0); }
+.drop.ready > div { --rest: 100%; }
+.drop .high { --speed: 100%; background: var(--block); color: var(--ink); }
+.low { --speed: 25.8%; background: var(--cable); }
 .strip img { width: 100%; border-radius: .75rem; box-shadow: 0 0 0 1px var(--edge); }
 .drop + .strip img { margin-top: 1.5rem; }
 /* Protect */
@@ -124,12 +139,25 @@ small { display: block; margin-top: .25rem; font-size: 1rem; font-weight: 450; l
 .download .button:hover { background: #343942; }
 .download :focus-visible { outline-color: #1c1f25; }
 
+/* Help, What's new, Privacy */
+.text { padding-top: clamp(1.5rem, 3vw, 2.5rem); padding-bottom: var(--gap); }
+.text > *, .text section > * { max-width: 40rem; }
+.text h1 { max-width: none; margin-bottom: 1.5rem; font-size: clamp(2.6rem, 5.2vw, 4.75rem); }
+.text h2 { margin-top: 3rem; font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; }
+.text p, .text ul, .text ol, .text dl { margin-top: 1rem; }
+.text ul, .text ol { padding-left: 1.3em; }
+.text li + li { margin-top: .4rem; }
+.text .when { margin-top: .35rem; color: var(--second); }
+.text dl { display: grid; grid-template-columns: 14rem 1fr; border-top: 1px solid var(--edge); }
+.text dt, .text dd { padding-block: .7rem; border-bottom: 1px solid var(--edge); }
+.text dt { padding-right: 1rem; font-weight: 640; }
+
 /* Page not found */
 .lost { display: grid; gap: 2.5rem; align-content: center; justify-items: start; min-height: 100vh; }
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 2rem; font-size: 1rem; }
-footer a { display: inline-block; padding-block: .35rem; margin-left: 1.5rem; }
-footer a:first-child { margin-left: 0; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+footer a { display: inline-flex; align-items: center; gap: .4rem; padding-block: .35rem; }
 
 /* Phone */
 @media (max-width: 860px) {
@@ -141,7 +169,6 @@ footer a:first-child { margin-left: 0; }
 @media (max-width: 700px) {
   h1, .download h2 { font-size: min(11.4vw, 5rem); }
   h2 { font-size: min(8.8vw, 4rem); }
-  .top nav a:not(:last-child) { display: none; }
   .button { width: 100%; }
   .get, .download .get { width: 100%; justify-items: stretch; }
   /* The phone has its own cut of the film, close up. */
@@ -150,6 +177,9 @@ footer a:first-child { margin-left: 0; }
   .window { border-radius: .75rem; }
   .screen { aspect-ratio: 880 / 1000; }
   .run .wide { display: none; }
+  .text dl { display: block; }
+  .text dt { padding-bottom: 0; border: 0; }
+  .text dd { padding-top: .15rem; }
   .fast p { position: static; margin-top: 1rem; transform: none; }
   .run .narrow { display: block; }
 }

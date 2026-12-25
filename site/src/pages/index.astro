@@ -1,6 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
 import Shot from '../components/Shot.astro';
 import Page from '../layouts/Page.astro';
 import { latestRelease } from '../lib/release';
@@ -62,13 +64,7 @@ const about = {
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top wrap">
-  <a class="brand" href="#main"><Image src={icon} alt="" width={40} height={40} densities={[1, 2, 3]} loading="eager" />DrivePrep</a>
-  <nav aria-label="Page">
-    <a href="#format">Format</a>
-    <a href="#speed">Speed</a>
-    <a href="#protect">Protect</a>
-    <a href="#download">Download</a>
-  </nav>
+  <p class="brand"><Image src={icon} alt="" width={40} height={40} densities={[1, 2, 3]} loading="eager" />DrivePrep</p>
 </header>
 
 <main id="main">
@@ -77,9 +73,9 @@ const about = {
     <div class="lead">
       <p>Format, name and <span class="whole">speed-test</span> a whole stack of drives before you offload.</p>
       <div class="get">
-        <a class="button" href={image}>Download for Mac</a>
-        <button class="send" type="button" hidden>Send the link to your Mac</button>
-        <p class="needs">Free beta for Apple silicon, macOS 26 or later</p>
+        <a class="button" href={image}><Icon name="apple-logo" />Download for Mac</a>
+        <button class="send" type="button" hidden><Icon name="paper-plane-tilt" />Send the link to your Mac</button>
+        <p class="needs">Free, for Apple silicon and macOS 26 or later</p>
       </div>
     </div>
     <figure class="film">
@@ -88,19 +84,20 @@ const about = {
           <Shot first pictures={hero} sizes="(max-width: 1408px) 92vw, 1280px" alt="ARCHIVE_4 is mounted and protected. Three other drives are named PROD_01, PROD_02 and PROD_03, formatted together, and end up marked Ready. Then a speed test shows PROD_01 dropping to 240 MB/s." />
         </div>
       </div>
-      <button class="replay" type="button" hidden>Play</button>
+      <button class="replay" type="button" data-word="Play" hidden><Icon name="play" /><Icon name="pause" /><Icon name="arrow-counter-clockwise" /><span>Play</span></button>
     </figure>
   </section>
 
   <section class="format" id="format" aria-labelledby="format-title">
     <div class="wrap">
-      <h2 id="format-title">Name one. Number the rest.</h2>
+      <h2 id="format-title">Format, name and add folders in one step</h2>
       <div class="split">
         <ul>
-          <li>exFAT, APFS or Mac OS Extended</li>
-          <li>NTFS with Paragon’s driver <small>Experimental</small></li>
-          <li>Spotlight off</li>
-          <li>Your folders on every drive</li>
+          <li><Icon name="eraser" /><span>exFAT, APFS or Mac OS Extended</span></li>
+          <li><Icon name="puzzle-piece" /><span>NTFS with Paragon’s driver <small>Experimental</small></span></li>
+          <li><Icon name="magnifying-glass" /><span>Spotlight off</span></li>
+          <li><Icon name="folder-plus" /><span>Your own folders</span></li>
+          <li><Icon name="hard-drives" /><span>Several drives at once, numbered for you</span></li>
         </ul>
         <Shot class="sheet" pictures={sheet} sizes="(max-width: 860px) 96vw, (max-width: 1408px) 52vw, 720px" alt="The Format sheet. Untitled is empty, PROD_A holds 812 GB, MASTER_B holds 20 GB. They become PROD_01, PROD_02 and PROD_03, in exFAT, with Spotlight off and folders for footage, audio and reports. The pointer is on Erase 3 Drives." />
       </div>
@@ -110,17 +107,17 @@ const about = {
   <section class="cable" id="speed" aria-labelledby="cable-title">
     <div class="wrap">
       <h2 id="cable-title">The wrong cable costs you hours</h2>
-      <p class="intro">DrivePrep shows slow connections in orange.</p>
+      <p class="intro"><Icon name="plugs" />DrivePrep shows slow connections in orange.</p>
       <div class="race">
         <div class="run fast">
-          <svg class="wide" viewBox="0 -24 1360 48" aria-hidden="true"><use href="#c-fast"/></svg>
-          <svg class="narrow" viewBox="0 -14 350 28" aria-hidden="true"><use href="#n-fast"/></svg>
-          <p><strong>13 min</strong> <span>1 TB over USB 3.2</span></p>
+          <svg class="wide" viewBox="0 -24 1360 48" aria-hidden="true"><use href="#c-fast"/><circle class="tip" r="9"/></svg>
+          <svg class="narrow" viewBox="0 -14 350 28" aria-hidden="true"><use href="#n-fast"/><circle class="tip" r="5"/></svg>
+          <p><strong data-minutes="13">13 min</strong> <span>1 TB over USB 3.2</span></p>
         </div>
         <div class="run slow">
-          <svg class="wide" viewBox="0 -24 1360 224" aria-hidden="true"><use href="#c-slow"/></svg>
-          <svg class="narrow" viewBox="0 -14 350 198" aria-hidden="true"><use href="#n-slow"/></svg>
-          <p><strong>4 hr, 38 min</strong> <span>1 TB over USB 2</span></p>
+          <svg class="wide" viewBox="0 -24 1360 224" aria-hidden="true"><use href="#c-slow"/><circle class="tip" r="9"/></svg>
+          <svg class="narrow" viewBox="0 -14 350 198" aria-hidden="true"><use href="#n-slow"/><circle class="tip" r="5"/></svg>
+          <p><strong data-minutes="278">4 hr, 38 min</strong> <span>1 TB over USB 2</span></p>
         </div>
       </div>
     </div>
@@ -129,7 +126,7 @@ const about = {
   <section class="test" aria-labelledby="test-title">
     <div class="wrap">
       <h2 id="test-title">Catch the drive that slows down</h2>
-      <p class="intro">Speed-test with up to 100 GB.</p>
+      <p class="intro"><Icon name="gauge" />Speed-test with up to 100 GB.</p>
       <div class="drop" role="img" aria-label="An example 100 GB test: the drive writes at 930 MB/s for the first 46 GB, then at 240 MB/s.">
         <div class="high"><b>930 MB/s</b><span>the first 46 GB</span></div>
         <div class="low"><b>240 MB/s</b><span>after that</span></div>
@@ -141,7 +138,7 @@ const about = {
   <section class="protect" id="protect" aria-labelledby="protect-title">
     <div class="wrap">
       <h2 id="protect-title">Lock what nobody should touch</h2>
-      <p class="intro">DrivePrep won’t erase, rename or write to a protected drive.</p>
+      <p class="intro"><Icon name="lock" />DrivePrep won’t erase, rename or write to a protected drive.</p>
       <Shot class="strip" pictures={protect} sizes="(max-width: 1408px) 92vw, 1280px" alt="A drive called MY_FILES is selected in the app. It has a lock where the other drives have a checkbox." />
     </div>
   </section>
@@ -150,18 +147,14 @@ const about = {
     <div class="wrap">
       <h2 id="download-title">Get DrivePrep</h2>
       <div class="get">
-        <a class="button" href={image}>Download for Mac</a>
-        <p class="needs">Free, version {version}<br>Apple silicon, macOS 26 or later</p>
-        <p class="needs">It’s a beta, so try it on an empty drive first.</p>
+        <a class="button" href={image}><Icon name="apple-logo" />Download for Mac</a>
+        <p class="needs">Version <a href="/whats-new/">{version}</a><br>Free, for Apple silicon and macOS 26 or later</p>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="wrap">
-  <p>© 2026 Shaked Lipszyc</p>
-  <p><a href="https://github.com/shakedex/DrivePrep/issues/new">Report a problem</a> <a href="https://github.com/shakedex/DrivePrep">Source code</a></p>
-</footer>
+<Footer />
 
 <!-- Each cable is drawn to scale: its length is the time 1 TB takes. The plug is the one in the app icon. -->
 <svg width="0" height="0" class="defs" aria-hidden="true">
@@ -179,10 +172,10 @@ const about = {
     <path id="p-slow" pathLength="1" d="M77 0H1290a44 44 0 0 1 0 88H60a44 44 0 0 0 0 88H1105"/>
     <path id="q-fast" pathLength="1" d="M44 0H92.5"/>
     <path id="q-slow" pathLength="1" d="M44 0H322a17 17 0 0 1 0 34H22a17 17 0 0 0 0 34H322a17 17 0 0 1 0 34H22a17 17 0 0 0 0 34H322a17 17 0 0 1 0 34H35.5"/>
-    <g id="c-fast"><use href="#p-fast" class="edge"/><use href="#p-fast" class="skin"/><use href="#p-fast" class="shine"/><use href="#plug" transform="translate(77 0) rotate(-90) scale(.23)"/></g>
-    <g id="c-slow"><use href="#p-slow" class="edge"/><use href="#p-slow" class="skin"/><use href="#p-slow" class="shine"/><use href="#plug" transform="translate(77 0) rotate(-90) scale(.23)"/></g>
-    <g id="n-fast"><use href="#q-fast" class="edge"/><use href="#q-fast" class="skin"/><use href="#q-fast" class="shine"/><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g>
-    <g id="n-slow"><use href="#q-slow" class="edge"/><use href="#q-slow" class="skin"/><use href="#q-slow" class="shine"/><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g>
+    <g id="c-fast"><use href="#p-fast" class="edge"/><use href="#p-fast" class="skin"/><use href="#p-fast" class="shine"/><g class="plug"><use href="#plug" transform="translate(77 0) rotate(-90) scale(.23)"/></g></g>
+    <g id="c-slow"><use href="#p-slow" class="edge"/><use href="#p-slow" class="skin"/><use href="#p-slow" class="shine"/><g class="plug"><use href="#plug" transform="translate(77 0) rotate(-90) scale(.23)"/></g></g>
+    <g id="n-fast"><use href="#q-fast" class="edge"/><use href="#q-fast" class="skin"/><use href="#q-fast" class="shine"/><g class="plug"><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g></g>
+    <g id="n-slow"><use href="#q-slow" class="edge"/><use href="#q-slow" class="skin"/><use href="#q-slow" class="shine"/><g class="plug"><use href="#plug" transform="translate(44 0) rotate(-90) scale(.132)"/></g></g>
   </defs>
 </svg>
 <script src="../script.js"></script>

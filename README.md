@@ -9,9 +9,6 @@ DrivePrep gets external drives ready for camera footage. Format, name and speed-
 
 **[Download DrivePrep](https://github.com/shakedex/DrivePrep/releases/latest)**: free, for Macs with Apple silicon and macOS 26. It sends nothing about you or your drives.
 
-> [!NOTE]
-> This is a public beta. Try it first on a drive without files you need.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
   <img alt="The DrivePrep window: seven drives in a table with used space, format, connection, Spotlight, write speed, read speed and status" src="docs/images/window-light.png">

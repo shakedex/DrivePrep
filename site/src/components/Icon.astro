@@ -1,0 +1,9 @@
+---
+// An icon from src/icons. It always sits next to words that say the same, so it is hidden from screen readers.
+interface Props {
+  name: string;
+}
+const icons = import.meta.glob<{ default: any }>('../icons/*.svg', { eager: true });
+const Drawing = icons[`../icons/${Astro.props.name}.svg`].default;
+---
+<Drawing class="icon" aria-hidden="true" />

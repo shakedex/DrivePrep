@@ -1,0 +1,28 @@
+---
+// A page of text: Help, What's new, Privacy.
+import { Image } from 'astro:assets';
+import Footer from '../components/Footer.astro';
+import Page from './Page.astro';
+import icon from '../img/icon.png';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+<Page title={`${title}, DrivePrep`}>
+<Fragment slot="head">
+<meta name="description" content={description}>
+<link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}>
+</Fragment>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap">
+  <a class="brand" href="/"><Image src={icon} alt="" width={40} height={40} densities={[1, 2, 3]} loading="eager" />DrivePrep</a>
+</header>
+<main id="main" class="text wrap">
+  <h1>{title}</h1>
+  <slot />
+</main>
+<Footer />
+</Page>
