@@ -1,0 +1,107 @@
+---
+import { Image } from 'astro:assets';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import Step from '../components/Step.astro';
+import Page from '../layouts/Page.astro';
+import { latestRelease, windows } from '../lib/release';
+import icon from '../img/icon.png';
+
+const { file } = await latestRelease(windows);
+const description = 'Format, name and speed-test a whole stack of drives before you offload. Free for Windows 11.';
+const address = new URL(Astro.url.pathname, Astro.site);
+---
+<Page title="DrivePrep for Windows">
+<Fragment slot="head">
+<meta name="description" content={description}>
+<link rel="canonical" href={address}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DrivePrep">
+<meta property="og:url" content={address}>
+<meta property="og:title" content="DrivePrep for Windows">
+<meta property="og:description" content={description}>
+<meta property="og:image" content={new URL('/img/social.png', Astro.site)}>
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="DrivePrep. Format, name and speed-test drives before you offload">
+<meta name="twitter:card" content="summary_large_image">
+</Fragment>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="brand" href="/"><Image src={icon} alt="" width={40} height={40} densities={[1, 2, 3]} loading="eager" />DrivePrep</a>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="title">
+    <h1 id="title">DrivePrep for Windows</h1>
+    <div class="lead">
+      <p>Format, name and <span class="whole">speed-test</span> a whole stack of drives before you offload.</p>
+      <div class="get">
+        <a class="button" href={file}><Icon name="windows-logo" />Download for Windows</a>
+        <p class="needs">Free, for Windows 11 on Intel and AMD</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="install" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <h2 id="install-title">Install it</h2>
+
+      <ol class="steps">
+        <li>
+          <h3>Keep the download</h3>
+          <div class="pictures">
+            <Step name="01-more" width={340} alt="The download message in the browser, with the … button circled">In your browser, point at the message and click <b>…</b></Step>
+            <Step name="02-keep" width={475} alt="The menu of the download, with Keep circled">Click <b>Keep</b></Step>
+            <Step name="03-keep-anyway" width={316} alt="The browser asks if you trust the file. The arrow next to Delete is marked 1, and Keep anyway is marked 2">Click the small arrow next to <b>Delete</b>, then <b>Keep anyway</b></Step>
+          </div>
+          <p class="note">If your browser shows no warning, go to step 2.</p>
+        </li>
+        <li>
+          <h3>Open it</h3>
+          <div class="pictures">
+            <Step name="04-open" width={340} alt="The finished download in the browser, with Open file circled">Click <b>Open file</b></Step>
+          </div>
+          <p class="note">Or click the file’s name.</p>
+        </li>
+        <li>
+          <h3>Click “More info”, then “Run anyway”</h3>
+          <div class="pictures">
+            <Step name="05-more-info" width={464} alt="Windows protected your PC, with More info circled" />
+            <Step name="06-run-anyway" width={464} alt="The same window, with Run anyway circled" />
+          </div>
+          <p class="note">No “Run anyway”? <a href="#blocked">Smart App Control is on</a>.</p>
+        </li>
+        <li>
+          <h3>Click “Yes”</h3>
+          <div class="pictures">
+            <Step name="07-yes" width={400} alt="A drawing of the Windows permission window, with Yes circled">Windows asks if DrivePrep may make changes. It needs that to install.</Step>
+          </div>
+        </li>
+        <li>
+          <h3>Click “Install”, then “Finish”</h3>
+          <div class="pictures">
+            <Step name="08-install" width={520} alt="The DrivePrep installer, with Install circled" />
+            <Step name="09-finish" width={520} alt="The last page of the installer, with Finish circled" />
+          </div>
+          <p>DrivePrep opens.</p>
+        </li>
+      </ol>
+
+      <h3 id="blocked">No “Run anyway”?</h3>
+      <p><b>Smart App Control</b> is blocking DrivePrep.</p>
+      <div class="pictures">
+        <Step name="10-blocked" width={474} alt="Smart App Control blocked an app that may be unsafe" />
+      </div>
+      <p>To use DrivePrep, turn it off and leave it off. Windows then stops blocking other unknown apps too.</p>
+      <div class="pictures">
+        <Step name="11-settings" width={436} alt="App &amp; browser control in Windows Security, with Smart App Control settings circled">Open <b>Windows Security</b> from the Start menu and choose <b>App &amp; browser control</b>. Click <b>Smart App Control settings</b></Step>
+        <Step name="12-off" width={436} alt="The Smart App Control settings, with Off circled">Choose <b>Off</b>, then open the DrivePrep file again</Step>
+      </div>
+    </div>
+  </section>
+</main>
+
+<Footer />
+</Page>
