@@ -139,6 +139,21 @@ small { padding: .2em .7em; border-radius: 99px; background: rgb(255 91 26 / .2)
 .download .button:hover { background: #343942; }
 .download :focus-visible { outline-color: #1c1f25; }
 
+/* Windows */
+.install { padding-block: var(--gap); background: var(--field); }
+.install p { max-width: 40rem; margin-top: 1rem; }
+.install h3 { font-size: 1.75rem; font-weight: 740; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.15; }
+.steps { display: grid; gap: 4rem; margin-block: clamp(2.5rem, 5vw, 4rem); padding: 0; list-style: none; counter-reset: step; }
+.steps > li { counter-increment: step; }
+.steps h3 { display: flex; align-items: center; gap: .75rem; }
+.steps h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--cable); color: #1c1f25; font-size: 1.25rem; letter-spacing: 0; }
+.pictures { display: flex; flex-wrap: wrap; align-items: start; gap: 2rem 2.5rem; margin-top: 1.25rem; }
+.pictures figure { width: min-content; max-width: 100%; }
+.pictures figcaption { margin-bottom: .6rem; }
+.pictures img { max-width: min(var(--wide), 100vw - 2 * var(--gutter)); border-radius: .5rem; box-shadow: 0 0 0 1px var(--edge); }
+.install .pictures + p { margin-top: 1.5rem; }
+.install .note { color: var(--second); font-size: 1rem; }
+
 /* Help, What's new, Privacy */
 .text { padding-top: clamp(1.5rem, 3vw, 2.5rem); padding-bottom: var(--gap); }
 .text > *, .text section > * { max-width: 40rem; }

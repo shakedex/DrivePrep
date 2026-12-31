@@ -1,0 +1,17 @@
+---
+// A picture from the Windows installation guide, with what to click above it.
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  name: string;
+  width: number;
+  alt: string;
+}
+const { name, width, alt } = Astro.props;
+const files = import.meta.glob<{ default: ImageMetadata }>('../img/win/*.webp', { eager: true });
+const picture = files[`../img/win/${name}.webp`].default;
+---
+<figure>
+  {Astro.slots.has('default') && <figcaption><slot /></figcaption>}
+  <img src={picture.src} width={picture.width} height={picture.height} style={`--wide: ${width}px`} alt={alt} loading="lazy">
+</figure>

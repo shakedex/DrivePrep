@@ -5,10 +5,10 @@ import Footer from '../components/Footer.astro';
 import Icon from '../components/Icon.astro';
 import Shot from '../components/Shot.astro';
 import Page from '../layouts/Page.astro';
-import { latestRelease } from '../lib/release';
+import { latestRelease, mac } from '../lib/release';
 import icon from '../img/icon.png';
 
-const { version, image } = await latestRelease();
+const { version, file } = await latestRelease(mac);
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../img/*.webp', { eager: true });
 const shot = (name: string) => files[`../img/${name}.webp`].default;
@@ -41,7 +41,7 @@ const about = {
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'macOS 26 or later',
   softwareVersion: version,
-  downloadUrl: image,
+  downloadUrl: file,
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
 };
 ---
@@ -73,9 +73,10 @@ const about = {
     <div class="lead">
       <p>Format, name and <span class="whole">speed-test</span> a whole stack of drives before you offload.</p>
       <div class="get">
-        <a class="button" href={image}><Icon name="apple-logo" />Download for Mac</a>
+        <a class="button" href={file}><Icon name="apple-logo" />Download for Mac</a>
         <button class="send" type="button" hidden><Icon name="paper-plane-tilt" />Send the link to your Mac</button>
         <p class="needs">Free, for Apple silicon and macOS 26 or later</p>
+        <p class="needs"><a href="/win/">Also for Windows</a></p>
       </div>
     </div>
     <figure class="film">
@@ -147,7 +148,7 @@ const about = {
     <div class="wrap">
       <h2 id="download-title">Get DrivePrep</h2>
       <div class="get">
-        <a class="button" href={image}><Icon name="apple-logo" />Download for Mac</a>
+        <a class="button" href={file}><Icon name="apple-logo" />Download for Mac</a>
         <p class="needs">Version <a href="/whats-new/">{version}</a><br>Free, for Apple silicon and macOS 26 or later</p>
       </div>
     </div>
